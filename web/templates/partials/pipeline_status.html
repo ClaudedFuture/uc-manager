@@ -1,0 +1,65 @@
+{% set status_icon = {
+  'completed':        '✔',
+  'failed':           '✖',
+  'running':          '◉',
+  'skipped':          '–',
+  'awaiting_approval':'⏳',
+  'pending':          '○',
+} %}
+{% set status_colour = {
+  'completed':        'text-green-400',
+  'failed':           'text-red-400',
+  'running':          'text-cyan-400 animate-pulse',
+  'skipped':          'text-gray-600',
+  'awaiting_approval':'text-yellow-400',
+  'pending':          'text-gray-700',
+} %}
+
+<div id="pipeline-status"
+  {% if job and job.is_running() %}
+  hx-get="/uc/{{ uc_id }}/run/status"
+  hx-trigger="every 2s"
+  hx-swap="outerHTML"
+  {% endif %}>
+
+  <div class="grid grid-cols-1 gap-1">
+    {% for num in range(1, 14) %}
+    {% set st = step_summary.get(num, 'pending') %}
+    <div class="flex items-center gap-3 px-3 py-1.5 rounded
+      {% if st == 'running' %}bg-cyan-950 border border-cyan-800
+      {% elif st == 'completed' %}bg-gray-900
+      {% elif st == 'failed' %}bg-red-950 border border-red-800
+      {% elif st == 'awaiting_approval' %}bg-yellow-950 border border-yellow-800
+      {% else %}bg-gray-900 opacity-40{% endif %}">
+      <span class="w-5 text-center text-sm {{ status_colour.get(st, 'text-gray-600') }}">
+        {{ status_icon.get(st, '○') }}
+      </span>
+      <span class="text-xs text-gray-500 w-5 shrink-0">{{ '%02d'|format(num) }}</span>
+      <span class="text-sm {% if st == 'completed' %}text-gray-300{% elif st == 'running' %}text-cyan-300 font-semibold{% else %}text-gray-600{% endif %}">
+        {{ step_names.get(num, 'Step ' ~ num) }}
+      </span>
+      <span class="ml-auto text-xs {{ status_colour.get(st, 'text-gray-700') }}">{{ st }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if job %}
+  <div class="mt-3 flex items-center gap-3 text-xs text-gray-500">
+    <span>Status: <span class="font-semibold
+      {% if job.status == 'running' %}text-cyan-400
+      {% elif job.status == 'completed' %}text-green-400
+      {% elif job.status == 'failed' %}text-red-400
+      {% elif job.status == 'cancelled' %}text-yellow-400
+      {% endif %}">{{ job.status }}</span></span>
+    <span>{{ '%.1f'|format(job.elapsed_seconds()) }}s elapsed</span>
+    {% if job.is_running() %}
+    <form method="post" action="/uc/{{ uc_id }}/run/cancel" class="ml-auto">
+      <button class="px-3 py-1 bg-red-900 hover:bg-red-800 text-red-200 rounded text-xs transition-colors">
+        Cancel
+      </button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>

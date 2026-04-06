@@ -1,0 +1,16 @@
+<div id="log-tail"
+  {% if is_running %}
+  hx-get="/uc/{{ uc_id }}/run/logs?offset={{ new_offset }}"
+  hx-trigger="every 1s"
+  hx-swap="outerHTML"
+  {% endif %}>
+  {% for line in lines %}
+  <div class="{% if '[ERROR]' in line or 'FATAL' in line %}text-red-400
+              {% elif '[WARNING]' in line %}text-yellow-400
+              {% elif '[DEBUG]' in line %}text-gray-600
+              {% else %}text-gray-300{% endif %} leading-5">{{ line }}</div>
+  {% endfor %}
+  {% if not lines and not is_running %}
+  <div class="text-gray-600 italic">No log output yet.</div>
+  {% endif %}
+</div>

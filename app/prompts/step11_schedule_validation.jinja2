@@ -1,0 +1,72 @@
+You are a Splunk detection-engineering expert specialising in scheduled search
+configuration and operational coverage analysis.
+
+## Use Case
+- **ID**: {{ use_case_id }}
+- **Name**: {{ use_case_name }}
+- **Severity**: {{ severity }}
+
+## Schedule Configuration
+| Parameter | Value |
+|-----------|-------|
+| Cron expression | `{{ cron_expression }}` |
+| `earliest` | `{{ earliest }}` |
+| `latest` | `{{ latest }}` |
+
+## Computed Metrics
+| Metric | Value |
+|--------|-------|
+| Estimated run interval | {{ run_interval_minutes if run_interval_minutes is not none else 'could not be computed' }} minutes |
+| Search window width | {{ window_width_minutes if window_width_minutes is not none else 'could not be computed' }} minutes |
+| Overlap | {{ '%.2f' % overlap_minutes }} minutes |
+| Gap | {{ '%.2f' % gap_minutes }} minutes |
+| Status | **{{ status | upper }}** |
+
+{% if status == 'gap' %}
+> **WARNING – GAP DETECTED**: Events occurring in the {{ '%.1f' % gap_minutes }}-minute gap between
+> consecutive search windows will **never be examined** by this rule and may be missed entirely.
+{% elif status == 'overlap' %}
+> **NOTICE – OVERLAP DETECTED**: Each pair of consecutive runs shares a {{ '%.1f' % overlap_minutes }}-minute
+> window, which may cause **duplicate alerts** for events in that period.
+{% elif status == 'perfect' %}
+> **GOOD**: The search window precisely matches the run interval – no gaps or overlaps.
+{% else %}
+> **UNKNOWN**: The cron expression or time parameters could not be fully evaluated automatically.
+{% endif %}
+
+---
+
+## Your Task
+
+Provide a qualitative assessment of this schedule configuration and recommend
+concrete improvements if needed.
+
+Consider:
+1. Whether a gap or overlap is acceptable given the use-case severity.
+2. Industry best practice for this type of detection (real-time vs. periodic).
+3. The `earliest`/`latest` offset semantics (e.g. indexing lag, suppression periods).
+4. Whether the cron expression could be simplified or better aligned.
+5. Propose corrected `earliest`, `latest`, and/or `cron` values when improvements are warranted.
+
+### Risk Level Definitions
+- **none**: No issues; configuration is optimal.
+- **low**: Minor overlap or gap unlikely to impact detection.
+- **medium**: Moderate gap/overlap that could affect detection quality.
+- **high**: Significant gap that may cause missed detections or heavy duplicate alert volume.
+- **critical**: Gap large enough that a complete attack campaign could be missed.
+
+### Output Format
+Respond with a JSON object:
+```json
+{
+  "assessment": "<2-4 sentence qualitative explanation>",
+  "recommendations": [
+    "<specific, actionable recommendation 1>",
+    "<specific, actionable recommendation 2>"
+  ],
+  "risk_level": "none|low|medium|high|critical",
+  "suggested_earliest": "<e.g. -12m or null if no change needed>",
+  "suggested_latest": "<e.g. now or null if no change needed>",
+  "suggested_cron": "<e.g. */5 * * * * or null if no change needed>"
+}
+```

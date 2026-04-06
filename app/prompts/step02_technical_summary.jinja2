@@ -1,0 +1,94 @@
+{% include '_system_context.jinja2' %}
+
+---
+
+## Task: Segment-by-Segment Technical Summary
+
+You have been given a Splunk SPL query and its associated README documentation.
+Your job is to produce a precise, technical, segment-by-segment explanation of
+**what the query does**, followed by a concise overall summary.
+
+---
+
+### SPL Query
+
+```spl
+{{ spl_raw }}
+```
+
+---
+
+### README Documentation
+
+```markdown
+{{ readme_text }}
+```
+
+---
+
+### Field Lineage Context (from static analysis)
+
+The query has **{{ segment_count }}** pipeline segment(s).
+
+{% if segments %}
+**Segment breakdown:**
+{% for seg in segments %}
+- **Segment {{ seg.position }}** (`{{ seg.command }}`):
+  - Fields entering: {{ seg.fields_in | join(', ') or 'none' }}
+  - Fields leaving: {{ seg.fields_out | join(', ') or 'none' }}
+  - Fields introduced: {{ seg.fields_introduced | join(', ') or 'none' }}
+  - Fields dropped: {{ seg.fields_dropped | join(', ') or 'none' }}
+{% endfor %}
+{% endif %}
+
+**Final fields at pipeline end:** {{ final_field_names | join(', ') or 'none' }}
+
+{% if warnings %}
+**Static analysis warnings:**
+{% for w in warnings %}
+- {{ w }}
+{% endfor %}
+{% endif %}
+
+---
+
+### Instructions
+
+1. For **each pipeline segment** (in order), write a clear technical explanation of:
+   - What the command does in this context
+   - Which fields it reads, produces, or transforms
+   - What filtering, aggregation, or transformation occurs
+   - Why this step is needed for the detection
+
+2. Write an **overall_summary**: one paragraph (3-5 sentences) that explains what
+   the full query detects, how it works end-to-end, and what a successful alert
+   looks like.
+
+3. Identify the **data_model**: the primary Splunk CIM data model used (e.g.
+   `Authentication`, `Network_Traffic`, `Endpoint`).
+
+4. List the **key_fields**: the 3-8 most important field names for understanding
+   the detection (typically: grouping fields, threshold fields, output fields).
+
+5. Describe the **detection_mechanism** in one concise sentence (e.g.
+   "Counts failed authentication events per source IP in 5-minute windows and
+   alerts when the count exceeds a configurable threshold.").
+
+Respond with a single JSON object matching the schema below. Do not include any
+prose outside the JSON.
+
+```json
+{
+  "overall_summary": "<string>",
+  "segment_explanations": [
+    {
+      "position": 0,
+      "command": "<string>",
+      "explanation": "<string>"
+    }
+  ],
+  "data_model": "<string>",
+  "key_fields": ["<string>"],
+  "detection_mechanism": "<string>"
+}
+```

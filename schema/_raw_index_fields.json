@@ -1,0 +1,20 @@
+{
+  "_comment": "Splunk internal/meta fields always available at search time",
+  "fields": {
+    "_time": {"type": "epoch_seconds", "description": "Event timestamp"},
+    "_raw": {"type": "string", "description": "Raw event text"},
+    "_indextime": {"type": "epoch_seconds", "description": "Time the event was indexed"},
+    "_cd": {"type": "string", "description": "Bucket identifier <bucket>:<offset>"},
+    "_bkt": {"type": "string", "description": "Bucket identifier string"},
+    "_si": {"type": "string", "description": "Server/index identifier"},
+    "host": {"type": "string", "description": "Host that generated the event"},
+    "source": {"type": "string", "description": "Source of the event (filename/URI)"},
+    "sourcetype": {"type": "string", "description": "Splunk sourcetype"},
+    "index": {"type": "string", "description": "Splunk index name"},
+    "splunk_server": {"type": "string", "description": "Splunk server that processed the event"},
+    "linecount": {"type": "integer", "description": "Number of lines in the raw event"},
+    "punct": {"type": "string", "description": "Punctuation pattern of the raw event"},
+    "timeendpos": {"type": "integer", "description": "End character position of the timestamp"},
+    "timestartpos": {"type": "integer", "description": "Start character position of the timestamp"}
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "_comment": "Splunk CIM Endpoint data model fields (Processes, Filesystem, Registry, Services)",
+  "_datamodel": "Endpoint",
+  "fields": {
+    "action": {"type": "string", "description": "Action — allowed, blocked, created, deleted, modified"},
+    "app": {"type": "string", "description": "Application name"},
+    "dest": {"type": "string", "description": "Destination host"},
+    "dest_bunit": {"type": "string", "description": "Destination business unit"},
+    "dest_category": {"type": "string", "description": "Destination category"},
+    "dest_ip": {"type": "string", "description": "Destination IP address"},
+    "dest_nt_domain": {"type": "string", "description": "Destination NT domain"},
+    "dest_nt_host": {"type": "string", "description": "Destination NT hostname"},
+
+    "process": {"type": "string", "description": "Full process command line"},
+    "process_current_directory": {"type": "string", "description": "Working directory of the process"},
+    "process_exec": {"type": "string", "description": "Executable name only"},
+    "process_guid": {"type": "string", "description": "Process GUID"},
+    "process_hash": {"type": "string", "description": "Hash of the process image"},
+    "process_id": {"type": "integer", "description": "Process ID (PID)"},
+    "process_integrity_level": {"type": "string", "description": "Windows integrity level"},
+    "process_name": {"type": "string", "description": "Process name"},
+    "process_path": {"type": "string", "description": "Full path to the executable"},
+
+    "parent_process": {"type": "string", "description": "Parent process command line"},
+    "parent_process_exec": {"type": "string", "description": "Parent executable name"},
+    "parent_process_guid": {"type": "string", "description": "Parent process GUID"},
+    "parent_process_id": {"type": "integer", "description": "Parent process ID"},
+    "parent_process_name": {"type": "string", "description": "Parent process name"},
+    "parent_process_path": {"type": "string", "description": "Full path to parent executable"},
+
+    "file_acl": {"type": "string", "description": "File ACL"},
+    "file_create_time": {"type": "string", "description": "File creation timestamp"},
+    "file_hash": {"type": "string", "description": "File hash"},
+    "file_modify_time": {"type": "string", "description": "File modification timestamp"},
+    "file_name": {"type": "string", "description": "File name"},
+    "file_path": {"type": "string", "description": "Full path to the file"},
+    "file_size": {"type": "integer", "description": "File size in bytes"},
+
+    "registry_hive": {"type": "string", "description": "Registry hive (HKLM, HKCU, etc.)"},
+    "registry_key_name": {"type": "string", "description": "Registry key name"},
+    "registry_path": {"type": "string", "description": "Full registry path"},
+    "registry_value_data": {"type": "string", "description": "Registry value data"},
+    "registry_value_name": {"type": "string", "description": "Registry value name"},
+    "registry_value_type": {"type": "string", "description": "Registry value type"},
+
+    "service": {"type": "string", "description": "Windows service name"},
+    "service_dll": {"type": "string", "description": "DLL loaded by the service"},
+    "service_dll_path": {"type": "string", "description": "Path to the service DLL"},
+    "service_dll_search_path": {"type": "string", "description": "DLL search path"},
+    "service_exec": {"type": "string", "description": "Service executable"},
+    "service_file_path": {"type": "string", "description": "Path to service executable"},
+    "service_start_type": {"type": "string", "description": "Service start type"},
+    "service_type": {"type": "string", "description": "Service type"},
+
+    "tag": {"type": "string", "description": "CIM tags applied to the event"},
+    "user": {"type": "string", "description": "User associated with the endpoint event"},
+    "user_id": {"type": "string", "description": "User SID or unique identifier"},
+    "vendor_product": {"type": "string", "description": "Vendor and product generating the event"}
+  }
+}

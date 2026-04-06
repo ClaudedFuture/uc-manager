@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}MITRE Coverage — UC Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-2xl mx-auto space-y-6">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-gray-100">MITRE ATT&CK Coverage</h1>
+      <p class="text-xs text-gray-500 mt-0.5">Enterprise matrix — detection rule alignment across all use cases</p>
+    </div>
+    <a href="/dashboard" class="text-xs text-gray-600 hover:text-gray-400 transition-colors">← Dashboard</a>
+  </div>
+
+  <!-- ── Stats bar ──────────────────────────────────────────────────────── -->
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+
+    <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+      <div class="text-2xl font-bold text-cyan-400">{{ stats.mapped_ucs }}</div>
+      <div class="text-xs text-gray-500 mt-1">Use Cases Mapped</div>
+      {% if stats.unmapped_ucs %}
+      <div class="text-xs text-yellow-600 mt-1">+{{ stats.unmapped_ucs }} unmapped</div>
+      {% endif %}
+    </div>
+
+    <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+      <div class="text-2xl font-bold text-cyan-400">
+        {{ stats.covered_tactics }}<span class="text-sm text-gray-600">/{{ stats.total_tactics }}</span>
+      </div>
+      <div class="text-xs text-gray-500 mt-1">Tactics Covered</div>
+      <div class="mt-2 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+        <div class="h-full bg-cyan-600 rounded-full transition-all"
+             style="width: {{ (stats.covered_tactics / stats.total_tactics * 100) | round(0) }}%"></div>
+      </div>
+    </div>
+
+    <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+      <div class="text-2xl font-bold text-cyan-400">{{ stats.covered_techniques }}</div>
+      <div class="text-xs text-gray-500 mt-1">Techniques Covered</div>
+    </div>
+
+    <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+      <div class="text-2xl font-bold {{ 'text-red-400' if stats.gap_tactics > 8 else 'text-yellow-400' if stats.gap_tactics > 4 else 'text-green-400' }}">
+        {{ stats.gap_tactics }}
+      </div>
+      <div class="text-xs text-gray-500 mt-1">Tactic Gaps</div>
+    </div>
+
+    <div class="bg-gray-900 border border-gray-800 rounded-lg p-4 md:col-span-1 col-span-2">
+      <div class="text-xs text-gray-500 mb-2 uppercase tracking-wider">Coverage</div>
+      <div class="space-y-1">
+        {% for tactic in tactics %}
+        <div class="flex items-center gap-1.5" title="{{ tactic.name }}">
+          <div class="w-16 text-right text-xs text-gray-600 truncate">{{ tactic.id }}</div>
+          <div class="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+            {% if tactic.uc_count > 0 %}
+            <div class="h-full rounded-full"
+                 style="width: {{ [tactic.uc_count * 25, 100] | min }}%;
+                        background: {{ 'rgb(34,211,238)' if tactic.uc_count >= 3 else 'rgb(22,163,174)' if tactic.uc_count >= 2 else 'rgb(14,116,144)' }}">
+            </div>
+            {% endif %}
+          </div>
+          <div class="w-4 text-xs {{ 'text-cyan-400' if tactic.uc_count > 0 else 'text-gray-700' }}">
+            {{ tactic.uc_count if tactic.uc_count else '' }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Tactic grid ────────────────────────────────────────────────────── -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+    {% for tactic in tactics %}
+
+    {% set has_coverage = tactic.uc_count > 0 %}
+    <div class="rounded-lg border overflow-hidden flex flex-col
+                {{ 'border-cyan-900 bg-gray-900' if has_coverage else 'border-gray-800 bg-gray-950' }}">
+
+      <!-- Card header -->
+      <div class="px-3 py-2 border-b
+                  {{ 'border-cyan-900 bg-cyan-950/60' if has_coverage else 'border-gray-800 bg-gray-900/40' }}">
+        <div class="flex items-start justify-between gap-1">
+          <div class="min-w-0">
+            <div class="text-xs font-mono {{ 'text-cyan-500' if has_coverage else 'text-gray-600' }}">
+              {{ tactic.id }}
+            </div>
+            <div class="text-xs font-semibold leading-tight mt-0.5
+                        {{ 'text-gray-200' if has_coverage else 'text-gray-600' }}">
+              {{ tactic.name }}
+            </div>
+          </div>
+          {% if tactic.uc_count > 0 %}
+          <span class="flex-shrink-0 mt-0.5 inline-flex items-center justify-center
+                       w-5 h-5 rounded-full text-xs font-bold
+                       bg-cyan-800 text-cyan-200">
+            {{ tactic.uc_count }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Card body -->
+      <div class="p-2 flex-1 flex flex-col gap-1.5">
+        {% if tactic.techniques %}
+          {% for tech in tactic.techniques %}
+          <div class="rounded border border-gray-700 bg-gray-800/80 overflow-hidden">
+            <!-- Technique header row -->
+            <div class="flex items-center justify-between px-2 py-1 gap-1">
+              <div class="min-w-0">
+                <span class="text-xs font-mono text-cyan-400">{{ tech.id }}</span>
+                <div class="text-xs text-gray-400 truncate leading-tight">{{ tech.name }}</div>
+              </div>
+              <span class="flex-shrink-0 text-xs text-gray-500">×{{ tech.ucs | length }}</span>
+            </div>
+            <!-- UC chips -->
+            <div class="px-2 pb-1.5 flex flex-wrap gap-1">
+              {% for uc in tech.ucs %}
+              <a href="/uc/{{ uc.id }}?tab=files"
+                 title="{{ uc.name }}{% if uc.mitre_score is not none %} — MITRE score {{ uc.mitre_score }}/20{% endif %}{% if uc.mitre_issues %} — ⚠ {{ uc.mitre_issues }} issue{{ 's' if uc.mitre_issues != 1 }}{% endif %}"
+                 class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs
+                        border transition-colors hover:border-cyan-600 hover:text-cyan-300
+                        {% if uc.mitre_issues %}border-yellow-800 bg-yellow-950/40 text-yellow-400
+                        {% elif uc.mitre_score is not none and uc.mitre_score >= 15 %}border-green-800 bg-green-950/40 text-green-400
+                        {% elif uc.mitre_score is not none %}border-gray-700 bg-gray-900 text-gray-400
+                        {% else %}border-gray-700 bg-gray-900 text-gray-400{% endif %}">
+                <span class="font-mono">{{ uc.id }}</span>
+                {% if uc.mitre_score is not none %}
+                <span class="opacity-60 text-xs">{{ uc.mitre_score }}/20</span>
+                {% endif %}
+                {% if uc.mitre_issues %}
+                <span class="text-yellow-500">⚠</span>
+                {% endif %}
+              </a>
+              {% endfor %}
+            </div>
+            <!-- Sub-techniques (collapsed) -->
+            {% set all_subs = tech.ucs | map(attribute='sub_techniques') | sum(start=[]) | list | unique | list %}
+            {% if all_subs %}
+            <div class="px-2 pb-1.5 flex flex-wrap gap-1 border-t border-gray-700/50 pt-1">
+              {% for sub in all_subs %}
+              <span class="text-xs font-mono text-gray-600 bg-gray-900/60 px-1 rounded border border-gray-800">
+                {{ sub }}
+              </span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="flex-1 flex items-center justify-center py-4">
+            <span class="text-xs text-gray-700">No coverage</span>
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ── Unmapped UCs ───────────────────────────────────────────────────── -->
+  {% if unmapped %}
+  <div class="bg-yellow-950/20 border border-yellow-900/50 rounded-lg p-4">
+    <h3 class="text-sm font-semibold text-yellow-400 mb-3">
+      ⚠ {{ unmapped | length }} Use Case{{ 's' if unmapped | length != 1 }} Without MITRE Mapping
+    </h3>
+    <div class="flex flex-wrap gap-2">
+      {% for uc in unmapped %}
+      <a href="/uc/{{ uc.id }}?tab=files"
+         class="text-xs px-3 py-1.5 rounded border border-yellow-900 bg-yellow-950/40 text-yellow-400
+                hover:border-yellow-700 hover:text-yellow-300 transition-colors font-mono">
+        {{ uc.id }} — {{ uc.name }}
+      </a>
+      {% endfor %}
+    </div>
+    <p class="text-xs text-gray-600 mt-3">
+      Add <code class="text-yellow-600">mitre.tactic</code> and <code class="text-yellow-600">mitre.technique</code>
+      to each UC's <code class="text-yellow-600">settings.json</code> to include them in this dashboard.
+    </p>
+  </div>
+  {% endif %}
+
+  <!-- ── Legend ─────────────────────────────────────────────────────────── -->
+  <div class="flex flex-wrap items-center gap-4 text-xs text-gray-600 border-t border-gray-800 pt-4">
+    <span class="font-semibold text-gray-500">Legend:</span>
+    <span class="flex items-center gap-1.5">
+      <span class="inline-block w-3 h-3 rounded border border-green-800 bg-green-950/40"></span>
+      MITRE score ≥ 15/20
+    </span>
+    <span class="flex items-center gap-1.5">
+      <span class="inline-block w-3 h-3 rounded border border-gray-700 bg-gray-900"></span>
+      Scored but &lt; 15
+    </span>
+    <span class="flex items-center gap-1.5">
+      <span class="inline-block w-3 h-3 rounded border border-yellow-800 bg-yellow-950/40"></span>
+      Has MITRE issues
+    </span>
+    <span class="flex items-center gap-1.5 ml-auto">
+      <span class="text-gray-700">Sub-techniques shown below technique row</span>
+    </span>
+  </div>
+
+</div>
+{% endblock %}

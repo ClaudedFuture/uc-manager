@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-950">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}UC Manager{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- CodeMirror 5 — JSON highlighting for settings editor -->
+  <link  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/simple.min.js"></script>
+  <script>
+    // SPL syntax mode for CodeMirror 5
+    CodeMirror.defineSimpleMode('spl', {
+      start: [
+        { regex: /"(?:[^"\\]|\\.)*"/, token: 'string' },
+        { regex: /'(?:[^'\\]|\\.)*'/, token: 'string' },
+        { regex: /`[^`]*`/,           token: 'comment' },
+        { regex: /\|/,                token: 'operator' },
+        { regex: /[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?:[smhdwqy](?:@[smhdwqy])?)?/, token: 'number' },
+        { regex: /(?:count|sum|avg|max|min|first|last|list|values|dc|median|stdev|variance|range|coalesce|if|case|match|like|isnull|isnotnull|len|substr|replace|trim|ltrim|rtrim|upper|lower|split|mvindex|mvcount|mvappend|mvjoin|mvsort|mvdedup|tonumber|tostring|strftime|strptime|now|relative_time|floor|ceil|round|abs|log|sqrt|pow|spath|cidrmatch|urldecode|urlencode)\b/i, token: 'def' },
+        { regex: /(?:eval|stats|where|table|fields|rename|lookup|rex|tstats|timechart|dedup|sort|head|tail|search|inputlookup|outputlookup|join|append|union|bin|bucket|chart|top|rare|fillnull|mvexpand|transaction|streamstats|eventstats|map|collect|makeresults|multisearch|from|gentimes|anomalydetection|predict)\b/i, token: 'keyword' },
+        { regex: /(?:by|as|and|or|not|in|over|output|outputnew|summariesonly)\b/i, token: 'keyword' },
+        { regex: /(?:index|source|sourcetype|host)\b/i, token: 'variable-2' },
+        { regex: /(?:!=|<=|>=|=~|<>|[=<>!])/, token: 'operator' },
+        { regex: /[\w.:-]+/, token: null },
+      ],
+    });
+  </script>
+  <style>
+    /* Blend CM5 into the page dark theme */
+    .CodeMirror { height: 70vh; font-size: 13px; font-family: 'JetBrains Mono', monospace; background: #1e1e2e; }
+    .CodeMirror-scroll { height: 70vh; }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { mono: ['JetBrains Mono', 'Fira Code', 'monospace'] } } }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+
+  <!-- CodeMirror 6 -->
+  <script type="module">
+    import { EditorView, basicSetup } from "https://esm.sh/@codemirror/basic-setup@0.20.0";
+    import { json }                   from "https://esm.sh/@codemirror/lang-json@6.0.1";
+    import { markdown }               from "https://esm.sh/@codemirror/lang-markdown@6.2.5";
+    import { oneDark }                from "https://esm.sh/@codemirror/theme-one-dark@6.1.2";
+    import { EditorState }            from "https://esm.sh/@codemirror/state@6.4.1";
+    import { StreamLanguage }         from "https://esm.sh/@codemirror/language@6.10.2";
+
+    // ── SPL stream language ─────────────────────────────────────────────────
+    const SPL_COMMANDS = new Set([
+      'index','source','sourcetype','host','search','eval','stats','where',
+      'table','fields','rename','lookup','rex','tstats','timechart','dedup',
+      'sort','head','tail','inputlookup','outputlookup','join','append',
+      'union','bin','bucket','chart','top','rare','fillnull','mvexpand',
+      'transaction','streamstats','eventstats','map','collect','makeresults',
+      'multisearch','from','gentimes','anomalydetection','predict',
+    ]);
+    const SPL_FUNCS = new Set([
+      'count','sum','avg','max','min','first','last','list','values','dc',
+      'median','mode','stdev','variance','range','coalesce','if','case',
+      'match','like','isnull','isnotnull','len','substr','replace','trim',
+      'ltrim','rtrim','upper','lower','split','mvindex','mvcount','mvappend',
+      'mvjoin','mvsort','mvdedup','tonumber','tostring','strftime','strptime',
+      'now','relative_time','time','floor','ceil','round','abs','log','exp',
+      'sqrt','pow','urldecode','urlencode','spath','cidrmatch',
+    ]);
+    const SPL_KEYS = new Set(['by','as','and','or','not','in','over','where',
+      'outputnew','output','from','to']);
+
+    let splLanguage = [];   // fallback: no highlighting if StreamLanguage unavailable
+    try { splLanguage = StreamLanguage.define({
+      token(stream) {
+        if (stream.eatSpace()) return null;
+        // Backtick macros → comment (gray)
+        if (stream.peek() === '`') { stream.skipTo('`'); stream.next(); return 'comment'; }
+        // Double-quoted strings
+        if (stream.peek() === '"') {
+          stream.next();
+          while (!stream.eol()) {
+            const c = stream.next();
+            if (c === '"') break;
+            if (c === '\\') stream.next();
+          }
+          return 'string';
+        }
+        // Single-quoted strings
+        if (stream.peek() === "'") {
+          stream.next();
+          while (!stream.eol()) {
+            const c = stream.next();
+            if (c === "'") break;
+            if (c === '\\') stream.next();
+          }
+          return 'string';
+        }
+        // Pipe → operator (bold pink)
+        if (stream.eat('|')) return 'operator';
+        // Numbers
+        if (stream.match(/^-?\d+(\.\d+)?([eE][+-]?\d+)?\b/)) return 'number';
+        // Relative time literals: -7d@d, -1h@h, etc.
+        if (stream.match(/^[+-]?\d+[smhdwqy](@[smhdwqy])?/i)) return 'atom';
+        // Comparison operators
+        if (stream.match(/^(!=|<=|>=|=~|<>|[=<>!])/)) return 'operator';
+        // Identifiers → classify
+        const word = stream.match(/^[a-zA-Z_][a-zA-Z0-9_.:-]*/);
+        if (word) {
+          const w = word[0].toLowerCase();
+          if (SPL_COMMANDS.has(w)) return 'keyword';
+          if (SPL_FUNCS.has(w))    return 'function(name)';
+          if (SPL_KEYS.has(w))     return 'keyword';
+          return null;
+        }
+        stream.next();
+        return null;
+      },
+    }); } catch(e) { console.warn('SPL highlighting unavailable:', e); }
+
+    // ── SPL formatter ───────────────────────────────────────────────────────
+    window.formatSPL = function(text) {
+      const segments = [];
+      let current = '';
+      let inDQ = false, inSQ = false, depth = 0;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i], prev = text[i - 1];
+        if (inDQ)       { current += c; if (c === '"'  && prev !== '\\') inDQ = false; }
+        else if (inSQ)  { current += c; if (c === "'"  && prev !== '\\') inSQ = false; }
+        else if (c === '"')  { inDQ = true;  current += c; }
+        else if (c === "'")  { inSQ = true;  current += c; }
+        else if (c === '[' || c === '(') { depth++; current += c; }
+        else if (c === ']' || c === ')') { depth--; current += c; }
+        else if (c === '|' && depth === 0) { segments.push(current.trim()); current = ''; }
+        else { current += c; }
+      }
+      if (current.trim()) segments.push(current.trim());
+      return segments.filter(s => s).map((s, i) => i === 0 ? s : '| ' + s).join('\n');
+    };
+
+    // ── Editor registry ─────────────────────────────────────────────────────
+    window._cmEditors = {};
+
+    /**
+     * initEditor(id, mode, readonly)
+     *  Expects: <textarea id="{id}-content" hidden> and <div id="{id}-host">
+     */
+    window.initEditor = function(id, mode, readonly) {
+      if (window._cmEditors[id]) return;          // already init'd
+      const host = document.getElementById(id + '-host');
+      if (!host) return;
+      // Content stored as JSON in a <script type="application/json"> tag
+      const contentEl = document.getElementById(id + '-content');
+      let initial = '';
+      if (contentEl) {
+        try { initial = JSON.parse(contentEl.textContent); } catch(e) {
+          initial = contentEl.textContent || '';  // fallback: raw text
+        }
+      }
+
+      // Auto-format on load
+      if (mode === 'spl')  initial = window.formatSPL(initial);
+      if (mode === 'json') {
+        try { initial = JSON.stringify(JSON.parse(initial), null, 2); } catch {}
+      }
+
+      const editorHeight = '65vh';
+      const exts = [
+        basicSetup,
+        oneDark,
+        EditorView.theme({
+          '&':            { height: editorHeight },
+          '.cm-scroller': { overflow: 'auto', height: editorHeight },
+        }),
+      ];
+      if (mode === 'json')     exts.push(json());
+      if (mode === 'markdown') exts.push(markdown());
+      if (mode === 'spl')      exts.push(splLanguage);
+      if (readonly)            exts.push(EditorView.editable.of(false));
+
+      const view = new EditorView({
+        state: EditorState.create({ doc: initial, extensions: exts }),
+        parent: host,
+      });
+      window._cmEditors[id] = view;
+    };
+
+    window.getEditorContent = function(id) {
+      return window._cmEditors[id]?.state.doc.toString() ?? '';
+    };
+
+    // Save a file via the REST endpoint
+    window.saveFile = async function(ucId, fileKey, editorId, btnId) {
+      const content = window.getEditorContent(editorId);
+      const resp = await fetch(`/uc/${ucId}/file/${fileKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'content=' + encodeURIComponent(content),
+      });
+      const data = await resp.json();
+      const btn = btnId ? document.getElementById(btnId) : null;
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = data.ok ? '✓ Saved' : '✗ Error';
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      }
+    };
+
+    // Render a markdown string into an element
+    window.renderMarkdown = function(targetId, text) {
+      const el = document.getElementById(targetId);
+      if (el && window.marked) el.innerHTML = window.marked.parse(text || '');
+    };
+  </script>
+
+  <style>
+    /* CodeMirror sizing — height is set via EditorView.theme() per instance */
+    .cm-editor          { font-size: 13px; }
+    /* Markdown rendered view */
+    .md-body { color: #d1d5db; line-height: 1.7; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.9rem; }
+    .md-body h1,.md-body h2,.md-body h3 { color: #f9fafb; font-weight: 600; margin: 1.2em 0 0.4em; border-bottom: 1px solid #374151; padding-bottom: 0.25em; }
+    .md-body h1 { font-size: 1.4rem; }
+    .md-body h2 { font-size: 1.15rem; }
+    .md-body h3 { font-size: 1rem; }
+    .md-body p  { margin: 0.6em 0; }
+    .md-body ul,.md-body ol { margin: 0.5em 0 0.5em 1.5em; }
+    .md-body li { margin: 0.2em 0; }
+    .md-body code { background: #1f2937; color: #67e8f9; padding: 0.1em 0.4em; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.82em; }
+    .md-body pre  { background: #111827; border: 1px solid #374151; border-radius: 6px; padding: 1em; overflow-x: auto; margin: 0.8em 0; }
+    .md-body pre code { background: none; padding: 0; color: #d1d5db; }
+    .md-body blockquote { border-left: 3px solid #4b5563; padding-left: 1em; color: #9ca3af; margin: 0.8em 0; }
+    .md-body table { border-collapse: collapse; width: 100%; margin: 0.8em 0; }
+    .md-body th,.md-body td { border: 1px solid #374151; padding: 0.4em 0.8em; text-align: left; }
+    .md-body th { background: #1f2937; color: #e5e7eb; }
+    .md-body a  { color: #22d3ee; text-decoration: underline; }
+    .md-body strong { color: #f3f4f6; }
+    .md-body hr { border: none; border-top: 1px solid #374151; margin: 1.2em 0; }
+  </style>
+</head>
+<body class="h-full text-gray-100 font-mono">
+
+  <nav class="bg-gray-900 border-b border-gray-800 px-6 py-3 flex items-center gap-4">
+    <a href="/" class="text-cyan-400 font-semibold text-lg tracking-tight hover:text-cyan-300">⚡ UC Manager</a>
+    <span class="text-gray-700">|</span>
+    <a href="/dashboard" class="text-gray-400 hover:text-gray-200 text-sm transition-colors">UC Manager</a>
+    <a href="/mitre" class="text-gray-400 hover:text-gray-200 text-sm transition-colors">MITRE Coverage</a>
+    {% block nav_extra %}{% endblock %}
+  </nav>
+
+  <main class="{% block main_class %}p-6{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+</body>
+</html>

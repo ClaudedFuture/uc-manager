@@ -1,0 +1,48 @@
+{
+  "use_case_id": "UC003",
+  "name": "Windows Privilege Escalation Detection",
+  "version": "1.0.0",
+  "status": "active",
+  "severity": "high",
+  "schedule": {
+    "cron": "*/15 * * * *",
+    "earliest": "-20m",
+    "latest": "-5m"
+  },
+  "alert": {
+    "suppress_duration": "1h",
+    "suppress_fields": ["user", "src_host"],
+    "throttle": true,
+    "notify": {
+      "email": true,
+      "siem_ticket": true,
+      "slack_channel": "#soc-alerts"
+    }
+  },
+  "thresholds": {
+    "min_event_count": 5,
+    "min_distinct_event_types": 3,
+    "high_event_count": 20,
+    "critical_event_count_with_variety": 20
+  },
+  "filters": {
+    "excluded_accounts": ["SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE"],
+    "excluded_account_pattern": ".*\\$$"
+  },
+  "whitelist_lookups": [
+    "priv_escalation_whitelist_users",
+    "privileged_admin_accounts"
+  ],
+  "event_codes": [4672, 4673, 4674, 4648],
+  "index": "wineventlog",
+  "sourcetype": "WinEventLog:Security",
+  "data_models": [],
+  "mitre": {
+    "tactic": "TA0004",
+    "technique": "T1548",
+    "sub_techniques": ["T1548.002", "T1078"]
+  },
+  "tags": ["privilege-escalation", "windows", "active-directory", "endpoint"],
+  "owner": "SOC Team",
+  "review_date": "2026-07-05"
+}

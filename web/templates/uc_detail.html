@@ -1,0 +1,590 @@
+{% extends "base.html" %}
+{% block title %}{{ uc_id }} — UC Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+
+  <!-- Header -->
+  <div class="flex items-center gap-3 mb-6">
+    <a href="/dashboard" class="text-gray-600 hover:text-gray-400 text-sm transition-colors">← Dashboard</a>
+    <span class="text-gray-700">/</span>
+    <span class="text-xs font-mono text-cyan-500">{{ uc_id }}</span>
+    <h1 class="text-xl font-semibold text-gray-100 ml-1">{{ summary.name }}</h1>
+  </div>
+
+  <!-- Page-level tabs -->
+  <div class="flex gap-1 mb-6 border-b border-gray-800">
+    <a href="/uc/{{ uc_id }}?tab=files"
+       class="px-4 py-2 text-sm rounded-t transition-colors
+         {% if tab == 'files' %}bg-gray-800 text-gray-100 border-b-2 border-cyan-500
+         {% else %}text-gray-500 hover:text-gray-300{% endif %}">
+      Files
+    </a>
+    <a href="/uc/{{ uc_id }}?tab=analysis"
+       class="px-4 py-2 text-sm rounded-t transition-colors
+         {% if tab == 'analysis' %}bg-gray-800 text-gray-100 border-b-2 border-cyan-500
+         {% else %}text-gray-500 hover:text-gray-300{% endif %}">
+      Analysis
+      {% if summary.suggestion_count %}
+      <span class="ml-1.5 bg-yellow-800 text-yellow-300 text-xs px-1.5 py-0.5 rounded-full">{{ summary.suggestion_count }}</span>
+      {% endif %}
+    </a>
+    <a href="/uc/{{ uc_id }}?tab=pipeline"
+       class="px-4 py-2 text-sm rounded-t transition-colors
+         {% if tab == 'pipeline' %}bg-gray-800 text-gray-100 border-b-2 border-cyan-500
+         {% else %}text-gray-500 hover:text-gray-300{% endif %}">
+      Pipeline
+    </a>
+    <a href="/uc/{{ uc_id }}?tab=chat"
+       class="px-4 py-2 text-sm rounded-t transition-colors
+         {% if tab == 'chat' %}bg-gray-800 text-gray-100 border-b-2 border-cyan-500
+         {% else %}text-gray-500 hover:text-gray-300{% endif %}">
+      ✦ Chat
+    </a>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ FILES TAB -->
+  {% if tab == 'files' %}
+
+  {% include "partials/approval_banner.html" %}
+
+  <!-- File sub-tabs -->
+  <div class="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+
+    <!-- Tab buttons -->
+    <div class="flex border-b border-gray-800 bg-gray-950 px-2 pt-2 gap-1">
+      <button id="ftab-spl"      onclick="showTab('spl')"
+              class="px-4 py-2 text-sm rounded-t-md text-gray-300 bg-gray-800 border-b-2 border-cyan-500">search.spl</button>
+      <button id="ftab-readme"   onclick="showTab('readme')"
+              class="px-4 py-2 text-sm rounded-t-md text-gray-500 hover:text-gray-300">README.md</button>
+      <button id="ftab-settings" onclick="showTab('settings')"
+              class="px-4 py-2 text-sm rounded-t-md text-gray-500 hover:text-gray-300">settings.json</button>
+    </div>
+
+    <!-- ── search.spl ── -->
+    <div id="fpanel-spl">
+      <style>{{ spl_css }}</style>
+      <div class="flex items-center justify-between px-4 py-2 border-b border-gray-800 bg-gray-950">
+        <div class="flex gap-1">
+          <button id="spl-preview-btn" onclick="setSplMode('preview')"
+                  class="text-xs px-3 py-1 rounded bg-gray-700 text-gray-200">Preview</button>
+          <button id="spl-edit-btn" onclick="setSplMode('edit')"
+                  class="text-xs px-3 py-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-700">Edit</button>
+        </div>
+        <button id="save-btn-spl" onclick="saveTab('spl', 'save-btn-spl')"
+                class="text-xs px-3 py-1 bg-cyan-900 hover:bg-cyan-800 text-cyan-200 rounded hidden">Save</button>
+      </div>
+      <!-- Rendered preview -->
+      <div id="spl-preview" class="p-4 overflow-y-auto bg-gray-900" style="height:70vh">
+        <pre class="spl-hl font-mono text-sm leading-relaxed whitespace-pre-wrap">{{ spl_highlighted | safe }}</pre>
+      </div>
+      <!-- Raw editor (hidden by default) -->
+      <div id="spl-edit-wrap" class="hidden">
+        <textarea id="ta-spl" spellcheck="false"
+                  class="w-full bg-gray-900 text-gray-200 font-mono text-sm p-4 resize-none outline-none"
+                  style="height:70vh">{{ files.spl }}</textarea>
+      </div>
+    </div>
+
+    <!-- ── README.md ── -->
+    <div id="fpanel-readme" class="hidden">
+      <div class="flex items-center justify-between px-4 py-2 border-b border-gray-800 bg-gray-950">
+        <div class="flex gap-1">
+          <button id="readme-preview-btn" onclick="setReadmeMode('preview')"
+                  class="text-xs px-3 py-1 rounded bg-gray-700 text-gray-200">Preview</button>
+          <button id="readme-edit-btn" onclick="setReadmeMode('edit')"
+                  class="text-xs px-3 py-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-700">Edit</button>
+        </div>
+        <button id="save-btn-readme" onclick="saveTab('readme', 'save-btn-readme')"
+                class="text-xs px-3 py-1 bg-cyan-900 hover:bg-cyan-800 text-cyan-200 rounded hidden">Save</button>
+      </div>
+      <!-- Rendered preview -->
+      <div id="readme-preview" class="p-8 overflow-y-auto md-body" style="height:70vh"></div>
+      <!-- Raw editor (hidden by default) -->
+      <div id="readme-edit-wrap" class="hidden">
+        <textarea id="ta-readme" spellcheck="false"
+                  class="w-full bg-gray-900 text-gray-200 font-mono text-sm p-4 resize-none outline-none"
+                  style="height:70vh">{{ files.readme }}</textarea>
+      </div>
+    </div>
+
+    <!-- ── settings.json ── -->
+    <div id="fpanel-settings" class="hidden">
+      <div class="flex justify-end px-4 py-2 border-b border-gray-800 bg-gray-950">
+        <button id="save-btn-settings" onclick="saveTab('settings', 'save-btn-settings')"
+                class="text-xs px-3 py-1 bg-cyan-900 hover:bg-cyan-800 text-cyan-200 rounded">Save</button>
+      </div>
+      <textarea id="ta-settings" spellcheck="false"
+                class="w-full bg-gray-900 text-gray-200 font-mono text-sm p-4 resize-none outline-none"
+                style="height:70vh">{{ files.settings }}</textarea>
+    </div>
+
+  </div><!-- /file card -->
+
+  <script>
+    const TABS = ['spl', 'readme', 'settings'];
+    let splCM      = null;
+    let settingsCM = null;
+    let readmeCM   = null;
+
+    function formatSPL(text) {
+      const segs = [];
+      let cur = '', inDQ = false, inSQ = false, depth = 0;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if      (inDQ)       { cur += c; if (c === '"') inDQ = false; }
+        else if (inSQ)       { cur += c; if (c === "'") inSQ = false; }
+        else if (c === '"')  { inDQ = true;  cur += c; }
+        else if (c === "'")  { inSQ = true;  cur += c; }
+        else if (c === '[' || c === '(') { depth++; cur += c; }
+        else if (c === ']' || c === ')') { depth--; cur += c; }
+        else if (c === '|' && depth === 0) { segs.push(cur.trim()); cur = ''; }
+        else { cur += c; }
+      }
+      if (cur.trim()) segs.push(cur.trim());
+      return segs.filter(s => s).map((s, i) => i === 0 ? s : '| ' + s).join('\n');
+    }
+
+    function showTab(name) {
+      TABS.forEach(t => {
+        document.getElementById('fpanel-' + t).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById('ftab-' + t);
+        btn.className = t === name
+          ? 'px-4 py-2 text-sm rounded-t-md text-gray-300 bg-gray-800 border-b-2 border-cyan-500'
+          : 'px-4 py-2 text-sm rounded-t-md text-gray-500 hover:text-gray-300';
+      });
+      // SPL tab defaults to preview mode (server-side Pygments HTML); no CM init needed here
+      if (name === 'settings' && !settingsCM) {
+        settingsCM = CodeMirror.fromTextArea(document.getElementById('ta-settings'), {
+          mode: { name: 'javascript', json: true },
+          theme: 'dracula',
+          lineNumbers: true,
+          indentUnit: 2,
+          tabSize: 2,
+          lineWrapping: false,
+        });
+        try {
+          settingsCM.setValue(JSON.stringify(JSON.parse(settingsCM.getValue()), null, 2));
+        } catch {}
+      }
+      if (name === 'readme') {
+        renderReadmePreview();
+      }
+    }
+
+    function renderReadmePreview() {
+      const src = readmeCM ? readmeCM.getValue()
+                           : document.getElementById('ta-readme').value;
+      document.getElementById('readme-preview').innerHTML = marked.parse(src || '');
+    }
+
+    function setSplMode(mode) {
+      const preview  = document.getElementById('spl-preview');
+      const editWrap = document.getElementById('spl-edit-wrap');
+      const saveBtn  = document.getElementById('save-btn-spl');
+      const prevBtn  = document.getElementById('spl-preview-btn');
+      const editBtn  = document.getElementById('spl-edit-btn');
+      if (mode === 'preview') {
+        preview.classList.remove('hidden');
+        editWrap.classList.add('hidden');
+        saveBtn.classList.add('hidden');
+        prevBtn.className = 'text-xs px-3 py-1 rounded bg-gray-700 text-gray-200';
+        editBtn.className = 'text-xs px-3 py-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-700';
+      } else {
+        preview.classList.add('hidden');
+        editWrap.classList.remove('hidden');
+        saveBtn.classList.remove('hidden');
+        prevBtn.className = 'text-xs px-3 py-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-700';
+        editBtn.className = 'text-xs px-3 py-1 rounded bg-gray-700 text-gray-200';
+        if (!splCM) {
+          splCM = CodeMirror.fromTextArea(document.getElementById('ta-spl'), {
+            mode: 'spl',
+            theme: 'dracula',
+            lineNumbers: true,
+            lineWrapping: false,
+          });
+        }
+      }
+    }
+
+    function setReadmeMode(mode) {
+      const preview  = document.getElementById('readme-preview');
+      const editWrap = document.getElementById('readme-edit-wrap');
+      const saveBtn  = document.getElementById('save-btn-readme');
+      const prevBtn  = document.getElementById('readme-preview-btn');
+      const editBtn  = document.getElementById('readme-edit-btn');
+      if (mode === 'preview') {
+        renderReadmePreview();
+        preview.classList.remove('hidden');
+        editWrap.classList.add('hidden');
+        saveBtn.classList.add('hidden');
+        prevBtn.className = 'text-xs px-3 py-1 rounded bg-gray-700 text-gray-200';
+        editBtn.className = 'text-xs px-3 py-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-700';
+      } else {
+        preview.classList.add('hidden');
+        editWrap.classList.remove('hidden');
+        saveBtn.classList.remove('hidden');
+        prevBtn.className = 'text-xs px-3 py-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-700';
+        editBtn.className = 'text-xs px-3 py-1 rounded bg-gray-700 text-gray-200';
+        if (!readmeCM) {
+          readmeCM = CodeMirror.fromTextArea(document.getElementById('ta-readme'), {
+            mode: 'markdown',
+            theme: 'dracula',
+            lineNumbers: true,
+            lineWrapping: true,
+          });
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => showTab('spl'));
+
+    async function saveTab(fileKey, btnId) {
+      const cm = fileKey === 'spl' ? splCM : fileKey === 'settings' ? settingsCM : fileKey === 'readme' ? readmeCM : null;
+      const content = cm
+        ? cm.getValue()
+        : document.getElementById('ta-' + fileKey).value;
+      const btn = document.getElementById(btnId);
+      const resp = await fetch('/uc/{{ uc_id }}/file/' + fileKey, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'content=' + encodeURIComponent(content),
+      });
+      const data = await resp.json();
+      const orig = btn.textContent;
+      btn.textContent = data.ok ? '✓ Saved' : '✗ Error';
+      setTimeout(() => { btn.textContent = orig; }, 2000);
+    }
+  </script>
+  {% endif %}
+
+  <!-- ══════════════════════════════════════════════════════ ANALYSIS TAB -->
+  {% if tab == 'analysis' %}
+  <div id="analysis-container"
+       hx-get="/uc/{{ uc_id }}/analysis"
+       hx-trigger="load"
+       hx-swap="innerHTML">
+    <div class="text-center py-16 text-gray-600">
+      <div class="animate-pulse text-2xl mb-2">◉</div>
+      <p class="text-sm">Loading analysis…</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ══════════════════════════════════════════════════════ PIPELINE TAB -->
+  {% if tab == 'pipeline' %}
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Left: Controls -->
+    <div class="lg:col-span-1 space-y-4">
+      <form method="post" action="/uc/{{ uc_id }}/run" id="run-form">
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4 space-y-4">
+          <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Run Pipeline</h3>
+          <div class="space-y-1">
+            <p class="text-xs text-gray-500 mb-2">Steps to run:</p>
+            {% set step_names_local = {
+              1:'Field Analysis', 2:'Technical Summary', 3:'Consistency Check',
+              4:'README Rewrite', 5:'Logic Analysis', 6:'UC Scoring',
+              7:'Improvement Suggestions', 8:'Live Testing', 9:'Implementation',
+              10:'Attack Simulation', 11:'Schedule Validation',
+              12:'Threshold Baselining', 13:'Regression Report'
+            } %}
+            {% for num in range(1, 14) %}
+            <label class="flex items-center gap-2 cursor-pointer group">
+              <input type="checkbox" name="steps" value="{{ num }}" checked class="accent-cyan-500 w-3.5 h-3.5">
+              <span class="text-xs text-gray-400 group-hover:text-gray-200 transition-colors">
+                <span class="text-gray-600 font-mono">{{ '%02d'|format(num) }}</span>
+                {{ step_names_local.get(num, 'Step ' ~ num) }}
+              </span>
+            </label>
+            {% endfor %}
+          </div>
+          <div class="space-y-2 pt-2 border-t border-gray-800">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="force" value="1" class="accent-cyan-500 w-3.5 h-3.5">
+              <span class="text-xs text-gray-400">Force re-run cached steps</span>
+            </label>
+          </div>
+          <button type="submit"
+                  class="w-full py-2 bg-cyan-800 hover:bg-cyan-700 text-cyan-100 text-sm font-semibold rounded transition-colors">
+            ▶ Run
+          </button>
+        </div>
+      </form>
+      <script>
+        document.getElementById('run-form').addEventListener('submit', function(e) {
+          const checked = [...this.querySelectorAll('input[name="steps"]:checked')].map(c => c.value);
+          const h = document.createElement('input');
+          h.type = 'hidden'; h.name = 'steps'; h.value = checked.join(',');
+          this.appendChild(h);
+          this.querySelectorAll('input[name="steps"]').forEach(c => c.disabled = true);
+        });
+      </script>
+      <form method="post" action="/uc/{{ uc_id }}/reset"
+            onsubmit="return confirm('Clear all cached step results for {{ uc_id }}?')">
+        <button class="w-full py-2 text-xs text-gray-600 hover:text-red-400 border border-gray-800 hover:border-red-900 rounded transition-colors">
+          Reset State
+        </button>
+      </form>
+    </div>
+
+    <!-- Right: Status + Logs -->
+    <div class="lg:col-span-2 space-y-4">
+      <div id="pipeline-status"
+           hx-get="/uc/{{ uc_id }}/run/status"
+           hx-trigger="load, every 2s"
+           hx-swap="outerHTML">
+        <div class="text-center py-8 text-gray-600 text-sm animate-pulse">Loading…</div>
+      </div>
+      <div class="bg-gray-900 border border-gray-800 rounded-lg">
+        <div class="px-4 py-2.5 border-b border-gray-800">
+          <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Log Output</span>
+        </div>
+        <div class="p-4 font-mono text-xs max-h-96 overflow-y-auto" id="log-container">
+          <div id="log-tail"
+               hx-get="/uc/{{ uc_id }}/run/logs?offset=0"
+               hx-trigger="load"
+               hx-swap="outerHTML">
+            <div class="text-gray-600 italic">Loading…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  {% endif %}
+
+  <!-- ══════════════════════════════════════════════════════ CHAT TAB -->
+  {% if tab == 'chat' %}
+  <div class="flex flex-col bg-gray-900 border border-gray-800 rounded-lg overflow-hidden" style="height:80vh">
+
+    <!-- Header bar -->
+    <div class="flex items-center justify-between px-4 py-2 border-b border-gray-800 bg-gray-950">
+      <span class="text-xs text-gray-500">Chat history is saved per use-case</span>
+      <button onclick="chatClear()"
+              class="text-xs text-gray-600 hover:text-red-400 transition-colors">
+        Clear history
+      </button>
+    </div>
+
+    <!-- Messages area -->
+    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+
+    <!-- Input bar -->
+    <div class="border-t border-gray-800 bg-gray-950 p-3 flex gap-2">
+      <textarea id="chat-input" rows="2" placeholder="Ask a question or request an edit… (Enter to send, Shift+Enter for newline)"
+                class="flex-1 bg-gray-900 border border-gray-700 rounded text-sm text-gray-200 font-mono p-2 resize-none outline-none focus:border-cyan-700 placeholder-gray-600"
+                onkeydown="chatKeydown(event)"></textarea>
+      <button id="chat-send-btn" onclick="chatSend()"
+              class="px-4 py-2 bg-cyan-800 hover:bg-cyan-700 text-cyan-100 text-sm font-semibold rounded transition-colors self-end">
+        Send
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const UC_ID = {{ uc_id | tojson }};
+    const STORAGE_KEY = 'chat_v1_' + UC_ID;
+
+    // Persisted state: [{role, content, edits?}, …]
+    // edits only stored on assistant messages that had suggestions
+    let chatHistory = [];
+
+    // ── Persistence ──────────────────────────────────────────────────────────
+
+    function saveHistory() {
+      try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(chatHistory)); } catch(e) {}
+    }
+
+    function loadHistory() {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (raw) chatHistory = JSON.parse(raw);
+      } catch(e) { chatHistory = []; }
+    }
+
+    function chatClear() {
+      if (!confirm('Clear chat history for ' + UC_ID + '?')) return;
+      chatHistory = [];
+      sessionStorage.removeItem(STORAGE_KEY);
+      const wrap = document.getElementById('chat-messages');
+      wrap.innerHTML = '';
+      renderEmptyState();
+    }
+
+    // ── Rendering ─────────────────────────────────────────────────────────────
+
+    function renderEmptyState() {
+      const wrap = document.getElementById('chat-messages');
+      if (chatHistory.length === 0) {
+        wrap.innerHTML = `<div class="text-center text-gray-600 text-xs py-8">
+          Ask anything about <span class="text-cyan-500 font-mono">${escHtml(UC_ID)}</span> — its logic, MITRE alignment, performance, false positives, or ask it to rewrite a file.
+        </div>`;
+      }
+    }
+
+    function restoreMessages() {
+      const wrap = document.getElementById('chat-messages');
+      wrap.innerHTML = '';
+      if (chatHistory.length === 0) { renderEmptyState(); return; }
+      chatHistory.forEach(msg => {
+        const el = document.createElement('div');
+        wrap.appendChild(el);
+        fillMsg(el, msg.role, msg.content, msg.edits || []);
+      });
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    // ── Send / receive ────────────────────────────────────────────────────────
+
+    function chatKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chatSend(); }
+    }
+
+    function chatSend() {
+      const input  = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('chat-send-btn');
+      const text   = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      // Clear empty-state placeholder if present
+      const wrap = document.getElementById('chat-messages');
+      if (wrap.querySelector('.text-center')) wrap.innerHTML = '';
+
+      appendMsg('user', text, []);
+
+      const thinkingEl = document.createElement('div');
+      thinkingEl.innerHTML = `<div class="max-w-2xl bg-gray-800 rounded-lg px-4 py-3 text-gray-400 text-sm animate-pulse">Thinking…</div>`;
+      wrap.appendChild(thinkingEl);
+      wrap.scrollTop = wrap.scrollHeight;
+
+      input.disabled = true;
+      sendBtn.disabled = true;
+
+      // Send only role+content to the API (no edits metadata)
+      const apiHistory = chatHistory.map(({ role, content }) => ({ role, content }));
+
+      fetch(`/uc/${UC_ID}/chat`, {
+        method: 'POST',
+        body: new URLSearchParams({ message: text, history: JSON.stringify(apiHistory) }),
+      })
+        .then(r => r.json())
+        .then(data => {
+          chatHistory.push({ role: 'user', content: text });
+          if (data.error) {
+            chatHistory.push({ role: 'assistant', content: `⚠ ${data.error}`, edits: [] });
+          } else {
+            chatHistory.push({ role: 'assistant', content: data.reply, edits: data.edits || [] });
+          }
+          saveHistory();
+          const last = chatHistory[chatHistory.length - 1];
+          wrap.removeChild(thinkingEl);
+          appendMsg(last.role, last.content, last.edits || []);
+        })
+        .catch(err => {
+          wrap.removeChild(thinkingEl);
+          appendMsg('assistant', `⚠ Network error: ${err}`, []);
+        })
+        .finally(() => {
+          input.disabled = false;
+          sendBtn.disabled = false;
+          input.focus();
+        });
+    }
+
+    function appendMsg(role, text, edits) {
+      const wrap = document.getElementById('chat-messages');
+      const el = document.createElement('div');
+      wrap.appendChild(el);
+      fillMsg(el, role, text, edits);
+      wrap.scrollTop = wrap.scrollHeight;
+      return el;
+    }
+
+    function fillMsg(el, role, text, edits) {
+      el.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+      const bubbleClass = role === 'user'
+        ? 'max-w-2xl bg-cyan-950 border border-cyan-800 rounded-lg px-4 py-3 text-sm text-cyan-100'
+        : 'max-w-3xl bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-sm text-gray-200';
+
+      let inner = `<div class="${bubbleClass}">`;
+
+      if (role !== 'user' && window.marked) {
+        inner += `<div class="md-body prose-sm">${marked.parse(text || '')}</div>`;
+      } else {
+        inner += `<pre class="whitespace-pre-wrap font-sans">${escHtml(text || '')}</pre>`;
+      }
+
+      if (edits && edits.length) {
+        inner += `<div class="mt-4 space-y-3">`;
+        edits.forEach((edit, idx) => {
+          const label = edit.file === 'spl' ? 'search.spl'
+                      : edit.file === 'readme' ? 'README.md'
+                      : 'settings.json';
+          const uid = `edit-${Date.now()}-${idx}`;
+          const escapedContent = JSON.stringify(edit.content);
+          const preview = escHtml(edit.content.slice(0, 600)) + (edit.content.length > 600 ? '\n…' : '');
+          inner += `
+            <div class="bg-gray-950 border border-cyan-800 rounded-lg overflow-hidden">
+              <div class="flex items-center justify-between px-3 py-2 bg-gray-900 border-b border-cyan-900">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-cyan-400 font-mono">✎ ${escHtml(label)}</span>
+                  <span class="text-xs text-gray-500">${edit.content.split('\n').length} lines</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="toggleEditPreview('${uid}')"
+                          class="text-xs text-gray-500 hover:text-gray-300 transition-colors">
+                    show/hide
+                  </button>
+                  <button onclick="applyEdit(${escapedContent}, '${edit.file}', this)"
+                          class="text-xs px-3 py-1.5 bg-cyan-700 hover:bg-cyan-600 text-white rounded font-semibold transition-colors">
+                    ✓ Apply to ${escHtml(label)}
+                  </button>
+                </div>
+              </div>
+              <pre id="${uid}" class="hidden text-xs text-gray-400 p-3 max-h-52 overflow-y-auto whitespace-pre-wrap leading-relaxed">${preview}</pre>
+            </div>`;
+        });
+        inner += `</div>`;
+      }
+
+      inner += `</div>`;
+      el.innerHTML = inner;
+    }
+
+    function toggleEditPreview(uid) {
+      const el = document.getElementById(uid);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    async function applyEdit(content, fileKey, btn) {
+      const resp = await fetch(`/uc/${UC_ID}/file/${fileKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'content=' + encodeURIComponent(content),
+      });
+      const data = await resp.json();
+      btn.textContent = data.ok ? '✓ Applied' : '✗ Error';
+      btn.disabled = true;
+      if (data.ok) {
+        btn.className = btn.className.replace('bg-cyan-800 hover:bg-cyan-700', 'bg-gray-700 cursor-not-allowed');
+      } else {
+        setTimeout(() => { btn.textContent = 'Apply'; btn.disabled = false; }, 2000);
+      }
+    }
+
+    function escHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ── Init ─────────────────────────────────────────────────────────────────
+    loadHistory();
+    restoreMessages();
+    document.getElementById('chat-input').focus();
+  </script>
+  {% endif %}
+
+</div>
+{% endblock %}

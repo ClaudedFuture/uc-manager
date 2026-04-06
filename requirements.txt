@@ -1,0 +1,14 @@
+# Core
+typer[all]>=0.12
+rich>=13.7
+requests>=2.31
+jinja2>=3.1
+python-dotenv>=1.0
+pyyaml>=6.0
+packaging>=24.0
+urllib3>=2.0
+
+# LLM providers — install the one(s) you need
+groq>=0.11              # provider: groq  (free tier, llama-3.3-70b-versatile)
+anthropic>=0.40         # provider: anthropic
+openai>=1.30            # provider: openai  (also works for any OpenAI-compatible endpoint)

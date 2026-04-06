@@ -1,0 +1,184 @@
+{% include '_system_context.jinja2' %}
+
+---
+
+## Task: Use-Case Quality Scoring
+
+Score this use case across **five quality dimensions**, each on a scale of **0 to 20**.
+Your scores will be summed to produce a total out of 100.  Be rigorous: reserve
+18-20 for near-flawless work, 14-17 for solid work with minor gaps, 10-13 for
+acceptable work with notable issues, 5-9 for significant problems, and 0-4 for
+fundamental failures.
+
+---
+
+### Use Case Overview
+
+- **ID / Name:** {{ use_case_id }} — {{ use_case_name }}
+- **MITRE:** `{{ mitre_settings.get('tactic', 'not set') }}` / `{{ mitre_settings.get('technique', 'not set') }}`
+- **Severity:** `{{ severity }}`
+- **Data model:** `{{ data_model_used }}`
+- **Detection mechanism:** {{ detection_mechanism }}
+
+---
+
+### SPL Query
+
+```spl
+{{ spl_raw }}
+```
+
+---
+
+### README
+
+```markdown
+{{ readme_text }}
+```
+
+---
+
+### Prior Analysis Summary
+
+**Consistency check:** `is_consistent={{ is_consistent }}`
+{% if readme_vs_spl_issues %}
+README vs SPL issues ({{ readme_vs_spl_issues | length }}):
+{% for i in readme_vs_spl_issues %}- [{{ i.severity }}] {{ i.description }}
+{% endfor %}{% endif %}
+{% if mitre_issues %}
+MITRE issues ({{ mitre_issues | length }}):
+{% for i in mitre_issues %}- [{{ i.severity }}] {{ i.description }}
+{% endfor %}{% endif %}
+{% if undocumented_fields %}Undocumented fields: {{ undocumented_fields | join(', ') }}{% endif %}
+
+**Logic analysis score:** {{ logic_score }}/10
+{% if logic_errors %}
+Logic errors ({{ logic_errors | length }}):
+{% for e in logic_errors %}- [{{ e.severity }}] {{ e.description }}
+{% endfor %}{% endif %}
+{% if coverage_gaps %}
+Coverage gaps ({{ coverage_gaps | length }}):
+{% for g in coverage_gaps %}- [{{ g.impact }}] {{ g.description }}
+{% endfor %}{% endif %}
+{% if performance_issues %}
+Performance issues ({{ performance_issues | length }}):
+{% for p in performance_issues %}- [{{ p.severity }}] {{ p.description }}
+{% endfor %}{% endif %}
+{% if evasion_techniques %}
+Evasion techniques ({{ evasion_techniques | length }}):
+{% for t in evasion_techniques %}- [{{ t.likelihood }}] {{ t.technique }}
+{% endfor %}{% endif %}
+{% if positive_aspects %}
+Positive aspects:
+{% for a in positive_aspects %}- {{ a }}
+{% endfor %}{% endif %}
+
+---
+
+### Five Scoring Dimensions
+
+Score each dimension from **0 to 20**.  Provide a rationale of 2-4 sentences for each.
+
+---
+
+#### Dimension 1: Detection Accuracy (0-20)
+
+Does the SPL correctly detect the stated threat?
+
+Scoring guide:
+- **18-20**: Correct CIM fields, accurate filters, appropriate aggregation, handles main attack variants
+- **14-17**: Minor field or filter issues that do not cause false negatives for the primary attack pattern
+- **10-13**: Notable gaps in accuracy (wrong threshold logic, incomplete filters) that reduce detection rate
+- **5-9**: Significant logic errors; the SPL would miss a substantial fraction of real attacks
+- **0-4**: Fundamentally broken — would not detect the threat in most realistic scenarios
+
+---
+
+#### Dimension 2: Documentation Quality (0-20)
+
+Is the README complete, accurate, and operationally useful?
+
+Scoring guide:
+- **18-20**: Fully accurate, all sections present, field names match SPL, thresholds match code, tuning guidance is specific
+- **14-17**: Minor inaccuracies or missing details; still operationally useful
+- **10-13**: Multiple inaccuracies or missing sections; would mislead an analyst in some scenarios
+- **5-9**: Significant errors or large omissions; documentation cannot be trusted without SPL review
+- **0-4**: Documentation is largely wrong or absent
+
+---
+
+#### Dimension 3: MITRE ATT&CK Alignment (0-20)
+
+Are the ATT&CK mappings correct and as specific as possible?
+
+Scoring guide:
+- **18-20**: Correct tactic, most-specific technique, all applicable sub-techniques, consistent across README and settings
+- **14-17**: Correct tactic and technique; minor sub-technique gap or a single settings/README mismatch
+- **10-13**: Correct tactic but imprecise technique, or missing sub-techniques that clearly apply
+- **5-9**: Wrong technique or tactic for the primary detection behaviour
+- **0-4**: Completely wrong mapping or mapping absent
+
+---
+
+#### Dimension 4: Operational Readiness (0-20)
+
+Can this use case be deployed to production as-is?
+
+Scoring guide:
+- **18-20**: Correct schedule, appropriate lookback, suppression/throttling configured, data model available, tuning notes present
+- **14-17**: Minor operational gaps (e.g. no suppression field, generic tuning notes)
+- **10-13**: Schedule or lookback mismatch with detection window; no suppression; missing data requirements
+- **5-9**: Multiple operational blockers; would need significant re-work before deployment
+- **0-4**: Not deployable without fundamental changes
+
+---
+
+#### Dimension 5: Resilience / Evasion Resistance (0-20)
+
+How difficult is it for an attacker to bypass this detection?
+
+Scoring guide:
+- **18-20**: Covers multiple attack variants; threshold evasion is difficult; uses multiple data sources
+- **14-17**: Covers the primary attack pattern well; 1-2 realistic evasion paths exist
+- **10-13**: Moderate evasion risk; a moderately skilled attacker could reliably avoid detection
+- **5-9**: Significant evasion paths; the detection is easily defeated by simple threshold awareness
+- **0-4**: Trivially bypassed; provides little real security value
+
+---
+
+### Additional Output
+
+Provide:
+- **strengths**: 2-5 specific things this use case does well
+- **critical_improvements**: items that MUST be addressed before production deployment (may be empty)
+- **recommended_improvements**: valuable but non-blocking improvements
+- **executive_summary**: one paragraph (4-6 sentences) for a non-technical stakeholder describing the
+  quality of this use case and whether it is ready for production
+
+---
+
+Respond with a single JSON object. The `total_score` and `grade` fields are computed by the
+calling system — do **not** include them in your response.  Do not include any prose outside the JSON.
+
+```json
+{
+  "dimension_scores": {
+    "detection_accuracy": 0,
+    "documentation_quality": 0,
+    "mitre_alignment": 0,
+    "operational_readiness": 0,
+    "resilience": 0
+  },
+  "dimension_rationales": {
+    "detection_accuracy": "<2-4 sentence rationale>",
+    "documentation_quality": "<2-4 sentence rationale>",
+    "mitre_alignment": "<2-4 sentence rationale>",
+    "operational_readiness": "<2-4 sentence rationale>",
+    "resilience": "<2-4 sentence rationale>"
+  },
+  "strengths": ["<string>"],
+  "critical_improvements": ["<string>"],
+  "recommended_improvements": ["<string>"],
+  "executive_summary": "<string>"
+}
+```

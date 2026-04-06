@@ -1,0 +1,137 @@
+{% include '_system_context.jinja2' %}
+
+---
+
+## Task: Consistency Check — README vs SPL vs MITRE
+
+You must cross-examine three artefacts for this use case and identify every
+inconsistency, omission, or error across them:
+
+1. **README** — the human-written documentation
+2. **SPL query** — the actual detection logic
+3. **settings.json metadata** — MITRE mapping, severity, thresholds, data models
+
+---
+
+### SPL Query
+
+```spl
+{{ spl_raw }}
+```
+
+---
+
+### README Documentation
+
+```markdown
+{{ readme_text }}
+```
+
+---
+
+### settings.json Metadata
+
+| Property | Value |
+|----------|-------|
+| Severity | `{{ severity }}` |
+| Data Models | `{{ data_models_settings | join(', ') }}` |
+| MITRE Tactic | `{{ mitre_settings.get('tactic', 'not set') }}` |
+| MITRE Technique | `{{ mitre_settings.get('technique', 'not set') }}` |
+| MITRE Sub-techniques | `{{ mitre_settings.get('sub_techniques', []) | join(', ') or 'none' }}` |
+| Thresholds | `{{ thresholds }}` |
+| Schedule | `{{ schedule }}` |
+
+---
+
+### Technical Summary (from Step 02)
+
+- **Overall summary:** {{ overall_summary }}
+- **Data model used in SPL:** `{{ data_model_used }}`
+- **Detection mechanism:** {{ detection_mechanism }}
+- **Key fields:** {{ key_fields | join(', ') or 'none' }}
+
+---
+
+### Field Lineage (from Step 01)
+
+- **Final fields:** {{ final_field_names | join(', ') or 'none' }}
+- **All fields encountered:** {{ all_field_names | join(', ') or 'none' }}
+
+{% if lineage_warnings %}
+**Lineage warnings:**
+{% for w in lineage_warnings %}
+- {{ w }}
+{% endfor %}
+{% endif %}
+
+---
+
+### Instructions
+
+Perform the following checks:
+
+**A. README vs SPL**
+- Does the README accurately describe what the SPL actually does?
+- Are thresholds, time windows, and logic described correctly?
+- Are field names (e.g. `src`, `user`, `dest`) consistent between docs and SPL?
+- Does the README describe any logic that does not exist in the SPL?
+- Does the SPL contain logic not mentioned in the README?
+
+**B. MITRE Mapping**
+- Is the stated tactic the correct ATT&CK tactic for what this SPL detects?
+- Is the technique the most specific and accurate mapping available?
+- Are the sub-techniques appropriate? Are any missing or incorrect?
+- Does the README MITRE section match the settings.json metadata exactly?
+
+**C. Data Sources**
+- Does the data model used in the SPL match what is declared in settings.json?
+- Does the README accurately describe required data sources and sourcetypes?
+- Are there CIM field mappings in the SPL that imply specific sourcetypes the README fails to mention?
+
+**D. Severity & Thresholds**
+- Does the severity in settings.json match the risk language in the README?
+- Are threshold values consistent across the SPL, README, and settings.json?
+
+For each issue found, assign one of these severity levels:
+- `critical` — wrong information that would cause misuse or missed detections
+- `high` — significant inaccuracy that reduces trust or operational value
+- `medium` — noticeable inconsistency that should be corrected
+- `low` — minor wording or formatting mismatch
+- `info` — observation with no immediate fix required
+
+Set `is_consistent` to `true` only if **zero** critical or high issues are found.
+
+Respond with a single JSON object. Do not include any prose outside the JSON.
+
+```json
+{
+  "is_consistent": false,
+  "readme_vs_spl_issues": [
+    {
+      "severity": "high",
+      "description": "<what is wrong>",
+      "location": "<which section/line in README or which segment in SPL>",
+      "suggested_fix": "<how to correct it>"
+    }
+  ],
+  "mitre_issues": [
+    {
+      "severity": "medium",
+      "description": "<what is wrong>",
+      "current_value": "<what was found>",
+      "suggested_value": "<what it should be>"
+    }
+  ],
+  "data_source_issues": [
+    {
+      "severity": "low",
+      "description": "<what is wrong>",
+      "suggested_fix": "<how to correct it>"
+    }
+  ],
+  "missing_documentation": ["<item present in SPL but not in README>"],
+  "undocumented_fields": ["<field name used in SPL but not mentioned in README>"],
+  "severity_issues": ["<description of severity/threshold mismatch>"],
+  "summary": "<one-paragraph narrative of all findings>"
+}
+```

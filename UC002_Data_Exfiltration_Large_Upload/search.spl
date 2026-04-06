@@ -1,0 +1,21 @@
+| tstats summariesonly=false sum(Network_Traffic.bytes_out) AS total_bytes_out
+    FROM datamodel=Network_Traffic
+    WHERE Network_Traffic.direction="outbound"
+    BY Network_Traffic.src, Network_Traffic.dest, Network_Traffic.dest_port, _time span=1h
+| rename Network_Traffic.src AS src
+         Network_Traffic.dest AS dest
+         Network_Traffic.dest_port AS dest_port
+| eval total_mb=round(total_bytes_out/1024/1024, 2)
+| where total_mb >= 500
+| lookup dnslookup clienthost AS dest OUTPUT clienthost AS dest_hostname
+| lookup geo_attr_ips ip AS dest OUTPUT Country AS dest_country
+| eval is_cloud_storage=if(match(dest_hostname, "(?i)(dropbox|onedrive|gdrive|google|s3\.amazonaws|box\.com|mega\.nz|wetransfer)"), "yes", "no")
+| eval risk_score=case(
+    total_mb >= 5000,                         "critical",
+    total_mb >= 2000 AND is_cloud_storage="yes", "high",
+    total_mb >= 2000,                         "high",
+    total_mb >= 500,                          "medium"
+  )
+| eval alert_time=strftime(_time, "%Y-%m-%d %H:%M:%S")
+| table alert_time, src, dest, dest_hostname, dest_country, dest_port, total_mb, is_cloud_storage, risk_score
+| sort -total_mb

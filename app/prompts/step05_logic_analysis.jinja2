@@ -1,0 +1,161 @@
+{% include '_system_context.jinja2' %}
+
+---
+
+## Task: SPL Logic Analysis — Errors, Gaps, Performance, and Evasion
+
+Perform a deep technical review of the SPL query below.  You are looking for
+**four categories** of problems, plus positive observations.
+
+---
+
+### SPL Query
+
+```spl
+{{ spl_raw }}
+```
+
+---
+
+### Use Case Context
+
+- **Detection mechanism:** {{ detection_mechanism }}
+- **Data model:** `{{ data_model_used }}`
+- **Key fields:** {{ key_fields | join(', ') or 'none' }}
+- **MITRE technique:** `{{ mitre_settings.get('technique', 'not set') }}` / `{{ mitre_settings.get('tactic', 'not set') }}`
+- **Severity:** `{{ severity }}`
+- **Schedule:** earliest=`{{ schedule.get('earliest', 'not set') }}`, span=`{{ thresholds }}`
+
+---
+
+### Pipeline Segments
+
+{% for seg in segments %}
+**Segment {{ seg.position }} — `{{ seg.command }}`**
+```spl
+{{ seg.raw_text }}
+```
+- Fields in: {{ seg.fields_in | join(', ') or 'none' }}
+- Fields out: {{ seg.fields_out | join(', ') or 'none' }}
+- Introduced: {{ seg.fields_introduced | join(', ') or 'none' }}
+- Dropped: {{ seg.fields_dropped | join(', ') or 'none' }}
+
+{% endfor %}
+
+{% if lineage_warnings %}
+**Static analysis warnings:**
+{% for w in lineage_warnings %}
+- {{ w }}
+{% endfor %}
+{% endif %}
+
+---
+
+### Overall Technical Summary (from Step 02)
+
+{{ overall_summary }}
+
+---
+
+### Instructions
+
+Analyse the SPL and provide findings across four categories:
+
+---
+
+#### Category 1: Logic Errors
+
+Identify **actual mistakes** in the SPL that would cause incorrect results:
+- Wrong filter conditions (e.g. `action="failure"` when `action="failed"` is the CIM value)
+- Incorrect use of SPL functions (wrong argument order, wrong function for the task)
+- Statistical aggregations that produce misleading counts (e.g. counting rows instead of unique IPs)
+- `eval` expressions with incorrect operator precedence or wrong conditionals
+- `rename` operations applied to wrong fields
+- Time-window mismatches between `span` and the alert schedule
+
+#### Category 2: Coverage Gaps
+
+Identify **detection scenarios the SPL misses**:
+- Attack variants that would evade the current logic (e.g. distributed brute force below threshold)
+- Missing data sources that carry relevant events (e.g. only Windows events, missing Linux)
+- Threshold settings that create gaps (too high → miss attacks; too low → alert fatigue)
+- Missing enrichment that would improve actionability (e.g. no geo-IP, no threat intel lookup)
+- Edge cases where the aggregation logic fails (e.g. single-user attacks vs spray attacks)
+
+#### Category 3: Performance Issues
+
+Identify **SPL patterns that degrade performance at scale**:
+- Use of `search` or `where` after expensive aggregations (should be before)
+- Subsearches without limits or with large result sets
+- `rex` or `eval` applied to raw events before `tstats`-style pre-filtering
+- Missing `summariesonly=true` on `tstats` when acceleration is available
+- Inefficient time-range handling or broad wildcard searches
+- Missing index constraints that force full-index scans
+
+#### Category 4: Evasion Techniques
+
+Identify **ways a threat actor could bypass this detection**:
+- Threshold evasion (staying just below the count limit)
+- Temporal evasion (spreading attempts across multiple time windows)
+- Source diversification (using multiple source IPs)
+- Protocol/sourcetype blind spots (the SPL only covers certain log types)
+- Field-level evasion (manipulating a field the SPL relies on)
+- Credential stuffing vs brute force distinctions the SPL cannot distinguish
+
+---
+
+Also list **positive_aspects**: concrete things the SPL does well (be specific, not generic).
+
+Provide an **overall_logic_score** (integer 1–10, where 10 = production-perfect).
+
+Provide up to 5 **improvement_suggestions** with concrete SPL snippets where possible.
+
+Respond with a single JSON object. Do not include any prose outside the JSON.
+
+```json
+{
+  "logic_errors": [
+    {
+      "severity": "critical | high | medium | low",
+      "description": "<what is wrong>",
+      "affected_segment": "<segment position or command>",
+      "suggested_fix": "<corrected SPL or explanation>"
+    }
+  ],
+  "coverage_gaps": [
+    {
+      "description": "<what is missed>",
+      "impact": "high | medium | low",
+      "example_scenario": "<concrete attack example>",
+      "suggested_fix": "<how to address>"
+    }
+  ],
+  "performance_issues": [
+    {
+      "description": "<what the problem is>",
+      "severity": "high | medium | low",
+      "affected_command": "<command or segment>",
+      "suggested_fix": "<how to fix>"
+    }
+  ],
+  "evasion_techniques": [
+    {
+      "technique": "<name or short label>",
+      "likelihood": "high | medium | low",
+      "description": "<how it works>",
+      "mitigation": "<how to detect or reduce exposure>"
+    }
+  ],
+  "positive_aspects": ["<string>"],
+  "overall_logic_score": 7,
+  "improvement_suggestions": [
+    {
+      "title": "<short title>",
+      "description": "<explanation>",
+      "spl_snippet": "<optional SPL code>",
+      "priority": "high | medium | low"
+    }
+  ],
+  "summary": "<one-paragraph narrative of findings>"
+}
+```

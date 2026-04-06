@@ -1,0 +1,16 @@
+| tstats summariesonly=false count AS failure_count
+    FROM datamodel=Authentication
+    WHERE Authentication.action="failure"
+    BY Authentication.src, Authentication.user, Authentication.dest, _time span=5m
+| rename Authentication.src AS src
+         Authentication.user AS user
+         Authentication.dest AS dest
+| where failure_count >= 10
+| eval risk_score=case(
+    failure_count >= 50, "critical",
+    failure_count >= 25, "high",
+    failure_count >= 10, "medium"
+  )
+| eval alert_time=strftime(_time, "%Y-%m-%d %H:%M:%S")
+| table alert_time, src, user, dest, failure_count, risk_score
+| sort -failure_count

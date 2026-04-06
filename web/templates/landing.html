@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}UC Manager — Home{% endblock %}
+{% block main_class %}p-0{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-53px)] flex flex-col bg-gray-950">
+
+  <!-- ── Hero ──────────────────────────────────────────────────────────── -->
+  <div class="relative overflow-hidden border-b border-gray-800">
+    <!-- Grid background -->
+    <div class="absolute inset-0 opacity-[0.03]"
+         style="background-image: linear-gradient(#22d3ee 1px, transparent 1px), linear-gradient(90deg, #22d3ee 1px, transparent 1px);
+                background-size: 40px 40px;"></div>
+    <!-- Glow -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[200px] opacity-10
+                bg-cyan-500 blur-3xl rounded-full pointer-events-none"></div>
+
+    <div class="relative max-w-5xl mx-auto px-8 py-16 text-center">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-cyan-900 bg-cyan-950/50 text-cyan-400 text-xs font-mono mb-6">
+        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+        Splunk Security Detection Engineering
+      </div>
+      <h1 class="text-4xl md:text-5xl font-bold text-gray-100 tracking-tight mb-4">
+        UC Lifecycle Manager
+      </h1>
+      <p class="text-gray-500 text-lg max-w-2xl mx-auto leading-relaxed">
+        Manage, analyse, and improve Splunk detection use cases — from SPL validation to MITRE ATT&amp;CK alignment.
+      </p>
+    </div>
+  </div>
+
+  <!-- ── Main navigation cards ─────────────────────────────────────────── -->
+  <div class="flex-1 flex items-start justify-center px-6 pt-12 pb-16">
+    <div class="w-full max-w-4xl grid md:grid-cols-2 gap-6">
+
+      <!-- ── UC Manager card ── -->
+      <a href="/dashboard"
+         class="group relative flex flex-col bg-gray-900 border border-gray-800 rounded-xl overflow-hidden
+                hover:border-cyan-800 transition-all duration-300 hover:shadow-xl hover:shadow-cyan-950/50">
+
+        <!-- Top accent bar -->
+        <div class="h-1 w-full bg-gradient-to-r from-cyan-700 via-cyan-500 to-cyan-700
+                    opacity-60 group-hover:opacity-100 transition-opacity"></div>
+
+        <div class="p-8 flex flex-col flex-1">
+          <!-- Icon + Title -->
+          <div class="flex items-start justify-between mb-6">
+            <div>
+              <div class="text-3xl mb-3">📋</div>
+              <h2 class="text-xl font-bold text-gray-100 group-hover:text-white transition-colors">
+                UC Manager
+              </h2>
+              <p class="text-sm text-gray-500 mt-1 leading-relaxed">
+                Review, run the analysis pipeline, and manage all detection use cases.
+              </p>
+            </div>
+            <span class="text-gray-700 group-hover:text-cyan-500 transition-colors text-2xl mt-1">→</span>
+          </div>
+
+          <!-- Stats grid -->
+          <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="bg-gray-800/60 rounded-lg p-3 border border-gray-800">
+              <div class="text-2xl font-bold text-gray-100">{{ stats.total_ucs }}</div>
+              <div class="text-xs text-gray-500 mt-0.5">Total Use Cases</div>
+            </div>
+            <div class="bg-gray-800/60 rounded-lg p-3 border border-gray-800">
+              <div class="text-2xl font-bold {{ 'text-green-400' if stats.scored_ucs == stats.total_ucs and stats.total_ucs > 0 else 'text-gray-100' }}">
+                {{ stats.scored_ucs }}
+              </div>
+              <div class="text-xs text-gray-500 mt-0.5">Scored</div>
+            </div>
+            <div class="bg-gray-800/60 rounded-lg p-3 border border-gray-800 {{ 'border-orange-900/60 bg-orange-950/20' if stats.pending_ucs else '' }}">
+              <div class="text-2xl font-bold {{ 'text-orange-400' if stats.pending_ucs else 'text-gray-600' }}">
+                {{ stats.pending_ucs }}
+              </div>
+              <div class="text-xs text-gray-500 mt-0.5">Pending Approval</div>
+            </div>
+            <div class="bg-gray-800/60 rounded-lg p-3 border border-gray-800 {{ 'border-cyan-900/60 bg-cyan-950/20' if stats.running_ucs else '' }}">
+              <div class="text-2xl font-bold {{ 'text-cyan-400' if stats.running_ucs else 'text-gray-600' }}">
+                {{ stats.running_ucs }}
+              </div>
+              <div class="text-xs {{ 'text-cyan-600 animate-pulse' if stats.running_ucs else 'text-gray-500' }} mt-0.5">
+                {{ 'Running' if stats.running_ucs else 'Running' }}
+              </div>
+            </div>
+          </div>
+
+          <!-- CTA -->
+          <div class="mt-auto">
+            <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold
+                         bg-cyan-900 text-cyan-200 group-hover:bg-cyan-800 transition-colors">
+              Open UC Manager
+              <span class="group-hover:translate-x-0.5 transition-transform">→</span>
+            </span>
+          </div>
+        </div>
+      </a>
+
+      <!-- ── MITRE Coverage card ── -->
+      <a href="/mitre"
+         class="group relative flex flex-col bg-gray-900 border border-gray-800 rounded-xl overflow-hidden
+                hover:border-purple-800 transition-all duration-300 hover:shadow-xl hover:shadow-purple-950/50">
+
+        <!-- Top accent bar -->
+        <div class="h-1 w-full bg-gradient-to-r from-purple-700 via-purple-500 to-purple-700
+                    opacity-60 group-hover:opacity-100 transition-opacity"></div>
+
+        <div class="p-8 flex flex-col flex-1">
+          <!-- Icon + Title -->
+          <div class="flex items-start justify-between mb-6">
+            <div>
+              <div class="text-3xl mb-3">🛡️</div>
+              <h2 class="text-xl font-bold text-gray-100 group-hover:text-white transition-colors">
+                MITRE Coverage
+              </h2>
+              <p class="text-sm text-gray-500 mt-1 leading-relaxed">
+                Visualise ATT&amp;CK tactic and technique coverage across all use cases.
+              </p>
+            </div>
+            <span class="text-gray-700 group-hover:text-purple-500 transition-colors text-2xl mt-1">→</span>
+          </div>
+
+          <!-- Stats grid -->
+          <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="bg-gray-800/60 rounded-lg p-3 border border-gray-800">
+              <div class="text-2xl font-bold text-gray-100">
+                {{ stats.covered_tactics }}
+                <span class="text-sm text-gray-600">/ {{ stats.total_tactics }}</span>
+              </div>
+              <div class="text-xs text-gray-500 mt-0.5">Tactics Covered</div>
+              <div class="mt-2 h-1 bg-gray-700 rounded-full overflow-hidden">
+                <div class="h-full bg-purple-600 rounded-full"
+                     style="width: {{ (stats.covered_tactics / stats.total_tactics * 100) | round(0) if stats.total_tactics else 0 }}%"></div>
+              </div>
+            </div>
+            <div class="bg-gray-800/60 rounded-lg p-3 border border-gray-800">
+              <div class="text-2xl font-bold text-gray-100">{{ stats.covered_techniques }}</div>
+              <div class="text-xs text-gray-500 mt-0.5">Techniques Mapped</div>
+            </div>
+            <div class="bg-gray-800/60 rounded-lg p-3 border border-gray-800 {{ 'border-red-900/40 bg-red-950/10' if stats.gap_tactics > 8 else '' }}">
+              <div class="text-2xl font-bold {{ 'text-red-400' if stats.gap_tactics > 8 else 'text-yellow-400' if stats.gap_tactics > 4 else 'text-green-400' }}">
+                {{ stats.gap_tactics }}
+              </div>
+              <div class="text-xs text-gray-500 mt-0.5">Tactic Gaps</div>
+            </div>
+            <div class="bg-gray-800/60 rounded-lg p-3 border border-gray-800">
+              <!-- Mini coverage bar per tactic row -->
+              <div class="text-xs text-gray-500 mb-1.5">Coverage</div>
+              <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
+                <div class="h-full rounded-full transition-all"
+                     style="width: {{ (stats.covered_tactics / stats.total_tactics * 100) | round(0) if stats.total_tactics else 0 }}%;
+                            background: linear-gradient(90deg, #7c3aed, #a855f7)">
+                </div>
+              </div>
+              <div class="text-xs text-gray-600 mt-1">
+                {{ (stats.covered_tactics / stats.total_tactics * 100) | round(0) if stats.total_tactics else 0 }}% of ATT&CK
+              </div>
+            </div>
+          </div>
+
+          <!-- CTA -->
+          <div class="mt-auto">
+            <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold
+                         bg-purple-900 text-purple-200 group-hover:bg-purple-800 transition-colors">
+              View Coverage Map
+              <span class="group-hover:translate-x-0.5 transition-transform">→</span>
+            </span>
+          </div>
+        </div>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────────── -->
+  <div class="border-t border-gray-800 px-8 py-4 flex items-center justify-between text-xs text-gray-700">
+    <span>Splunk UC Lifecycle Manager</span>
+    <span>{{ stats.total_ucs }} use case{{ 's' if stats.total_ucs != 1 }} · {{ stats.covered_tactics }} / {{ stats.total_tactics }} tactics</span>
+  </div>
+
+</div>
+{% endblock %}

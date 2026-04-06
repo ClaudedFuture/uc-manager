@@ -1,0 +1,139 @@
+{% include '_system_context.jinja2' %}
+
+---
+
+## Task: README Rewrite
+
+You must produce a **corrected, complete README** for this use case by fixing all
+issues identified in the consistency check and enriching it with accurate
+technical detail derived from the SPL query itself.
+
+---
+
+### Original README
+
+```markdown
+{{ readme_text }}
+```
+
+---
+
+### SPL Query
+
+```spl
+{{ spl_raw }}
+```
+
+---
+
+### settings.json Metadata
+
+| Property | Value |
+|----------|-------|
+| Use Case ID | `{{ use_case_id }}` |
+| Severity | `{{ severity }}` |
+| Data Models | `{{ data_models_settings | join(', ') }}` |
+| MITRE Tactic | `{{ mitre_settings.get('tactic', 'not set') }}` |
+| MITRE Technique | `{{ mitre_settings.get('technique', 'not set') }}` |
+| MITRE Sub-techniques | `{{ mitre_settings.get('sub_techniques', []) | join(', ') or 'none' }}` |
+| Thresholds | `{{ thresholds }}` |
+| Schedule | `{{ schedule }}` |
+| Tags | `{{ tags | join(', ') or 'none' }}` |
+
+---
+
+### Issues to Fix (from Consistency Check)
+
+{% if readme_vs_spl_issues %}
+**README vs SPL issues:**
+{% for issue in readme_vs_spl_issues %}
+- [{{ issue.severity | upper }}] {{ issue.description }}{% if issue.suggested_fix %} → *{{ issue.suggested_fix }}*{% endif %}
+{% endfor %}
+{% endif %}
+
+{% if mitre_issues %}
+**MITRE mapping issues:**
+{% for issue in mitre_issues %}
+- [{{ issue.severity | upper }}] {{ issue.description }}{% if issue.suggested_value %} → should be `{{ issue.suggested_value }}`{% endif %}
+{% endfor %}
+{% endif %}
+
+{% if data_source_issues %}
+**Data source issues:**
+{% for issue in data_source_issues %}
+- [{{ issue.severity | upper }}] {{ issue.description }}
+{% endfor %}
+{% endif %}
+
+{% if missing_documentation %}
+**Missing documentation (present in SPL, absent in README):**
+{% for item in missing_documentation %}
+- {{ item }}
+{% endfor %}
+{% endif %}
+
+{% if undocumented_fields %}
+**Undocumented fields:** {{ undocumented_fields | join(', ') }}
+{% endif %}
+
+{% if severity_issues %}
+**Severity/threshold mismatches:**
+{% for issue in severity_issues %}
+- {{ issue }}
+{% endfor %}
+{% endif %}
+
+---
+
+### Additional Technical Context
+
+- **Detection mechanism:** {{ detection_mechanism }}
+- **Data model used:** `{{ data_model_used }}`
+- **Key fields:** {{ key_fields | join(', ') or 'none' }}
+- **Final output fields:** {{ final_field_names | join(', ') or 'none' }}
+
+{% if lineage_warnings %}
+**Field lineage warnings to address:**
+{% for w in lineage_warnings %}
+- {{ w }}
+{% endfor %}
+{% endif %}
+
+---
+
+### Instructions
+
+Produce a **complete, corrected README** in Markdown that:
+
+1. Fixes every issue listed in the consistency check.
+2. Accurately reflects the SPL logic — including correct thresholds, field names,
+   time windows, and data models.
+3. Has accurate MITRE ATT&CK mappings matching settings.json.
+4. Retains all sections from the original README that are correct and useful.
+5. Adds any sections that are missing but standard for Splunk security content
+   (e.g. Overview, MITRE ATT&CK Mapping, Data Sources Required, Search Logic,
+   Risk Score Thresholds, Response Actions, Tuning Notes, False Positive Scenarios).
+6. Uses professional, concise technical language appropriate for a SOC team.
+7. Does **not** invent requirements or logic not present in the SPL or settings.
+
+Also provide a `changes_made` list describing every substantive change you made,
+the section it affected, and the type of change.
+
+Respond with a single JSON object. The `rewritten_readme` value must be the full
+Markdown text of the new README.  Do not include any prose outside the JSON.
+
+```json
+{
+  "rewritten_readme": "# UC001 — ...\n\n## Overview\n...",
+  "changes_made": [
+    {
+      "section": "<section heading>",
+      "change_type": "correction | addition | removal | restructure | clarification",
+      "description": "<what was changed and why>"
+    }
+  ],
+  "change_count": 0,
+  "is_major_rewrite": false,
+  "preserved_sections": ["<heading of section kept verbatim>"]
+}
+```

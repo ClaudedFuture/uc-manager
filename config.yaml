@@ -1,0 +1,48 @@
+# Splunk UC Lifecycle Manager — configuration
+# Secrets (API keys, passwords) go in .env, not here.
+
+# ---------------------------------------------------------------------------
+# LLM settings
+# ---------------------------------------------------------------------------
+llm:
+  provider: groq                     # groq | anthropic | openai
+  model: llama-3.3-70b-versatile
+
+  # To switch provider, change the two lines above:
+  #   Groq (free):      provider: groq       model: llama-3.3-70b-versatile
+  #   Anthropic:        provider: anthropic  model: claude-sonnet-4-6
+  #   OpenAI:           provider: openai     model: gpt-4o
+  #   OpenAI-compat:    provider: openai     model: <model>
+  #                     openai_base_url: https://your-endpoint/v1
+
+  max_tokens: 4096
+  temperature: 0.2
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+base_dir: "."                        # Directory containing UC* folders
+prompts_dir: "app/prompts"           # Jinja2 prompt templates
+schema_dir: "schema"                 # CIM schema JSON files
+
+# ---------------------------------------------------------------------------
+# Splunk connection (non-secret parts only)
+# ---------------------------------------------------------------------------
+splunk:
+  base_url: ""                       # e.g. "https://splunk.corp.example.com:8089"
+  verify_ssl: false
+  username: ""                       # Or set SPLUNK_USERNAME env var
+
+# ---------------------------------------------------------------------------
+# Pipeline behaviour
+# ---------------------------------------------------------------------------
+approval_mode: "interactive"         # interactive | staged
+stop_on_error: true                  # Abort pipeline on first step failure
+
+# ---------------------------------------------------------------------------
+# Schema discovery (--schema-discover)
+# ---------------------------------------------------------------------------
+discover_datamodels:
+  - Authentication
+  - Network_Traffic
+  - Endpoint

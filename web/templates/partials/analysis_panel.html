@@ -1,0 +1,201 @@
+{% set sev_colour = {
+  'critical': 'bg-red-900/60 text-red-300 border-red-700',
+  'high':     'bg-orange-900/60 text-orange-300 border-orange-700',
+  'medium':   'bg-yellow-900/60 text-yellow-300 border-yellow-700',
+  'low':      'bg-green-900/60 text-green-300 border-green-700',
+  'info':     'bg-gray-800 text-gray-400 border-gray-700',
+} %}
+{% set pri_colour = {
+  'critical': 'bg-red-900 text-red-300',
+  'high':     'bg-orange-900 text-orange-300',
+  'medium':   'bg-yellow-900 text-yellow-300',
+  'low':      'bg-green-900 text-green-300',
+} %}
+{% set grade_colour = {
+  'A': 'text-green-400', 'B': 'text-cyan-400',
+  'C': 'text-yellow-400', 'D': 'text-orange-400', 'F': 'text-red-400',
+} %}
+
+<div id="analysis-panel" class="space-y-6">
+
+  <!-- ── Step 6: Score card ── -->
+  {% set s6 = analysis.step6 %}
+  {% if s6 %}
+  <section class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">UC Score</h3>
+    <div class="flex items-center gap-6 mb-4">
+      <div class="text-center">
+        <div class="text-5xl font-bold {{ grade_colour.get(s6.get('grade','F'), 'text-gray-400') }}">
+          {{ s6.get('grade', '?') }}
+        </div>
+        <div class="text-xs text-gray-500 mt-1">Grade</div>
+      </div>
+      <div class="text-center">
+        <div class="text-4xl font-bold text-gray-200">
+          {{ s6.get('total_score') or s6.get('overall_score', '—') }}
+        </div>
+        <div class="text-xs text-gray-500 mt-1">/ 100</div>
+      </div>
+      {% if s6.get('is_production_ready') is not none %}
+      <div class="ml-auto text-sm px-3 py-1 rounded-full
+        {% if s6.get('is_production_ready') %}bg-green-900 text-green-300{% else %}bg-red-900 text-red-300{% endif %}">
+        {% if s6.get('is_production_ready') %}✔ Production Ready{% else %}✖ Not Production Ready{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Dimension bars -->
+    {% set dims = s6.get('dimension_scores') or {} %}
+    {% if dims %}
+    <div class="space-y-2">
+      {% for dim, score in dims.items() %}
+      {% set pct = (score / 20 * 100)|int if score <= 20 else (score / 10 * 100)|int %}
+      <div class="flex items-center gap-3">
+        <span class="text-xs text-gray-400 w-44 shrink-0 capitalize">{{ dim.replace('_', ' ') }}</span>
+        <div class="flex-1 bg-gray-800 rounded-full h-2">
+          <div class="h-2 rounded-full {% if pct >= 80 %}bg-green-500{% elif pct >= 60 %}bg-yellow-500{% else %}bg-red-500{% endif %}"
+               style="width: {{ pct }}%"></div>
+        </div>
+        <span class="text-xs text-gray-400 w-8 text-right">{{ score }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if s6.get('executive_summary') or s6.get('summary') %}
+    <p class="text-sm text-gray-400 mt-4 leading-relaxed">{{ s6.get('executive_summary') or s6.get('summary') }}</p>
+    {% endif %}
+
+    {% if s6.get('critical_improvements') %}
+    <div class="mt-3">
+      <p class="text-xs text-red-400 font-semibold mb-1">Critical improvements needed:</p>
+      <ul class="list-disc list-inside space-y-0.5">
+        {% for item in s6.critical_improvements %}
+        <li class="text-xs text-red-300">{{ item }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <!-- ── Step 7: Improvement Suggestions ── -->
+  {% set s7 = analysis.step7 %}
+  {% if s7 and s7.get('suggestions') %}
+  <section class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
+      Improvement Suggestions
+      <span class="ml-2 text-cyan-400 font-normal normal-case text-sm">{{ s7.suggestions|length }} total</span>
+    </h3>
+    <div class="space-y-3">
+      {% for sug in s7.suggestions|sort(attribute='priority', reverse=False) %}
+      <details class="bg-gray-800 border border-gray-700 rounded-lg group">
+        <summary class="flex items-center gap-3 p-3 cursor-pointer list-none hover:bg-gray-750">
+          <span class="text-xs px-2 py-0.5 rounded font-semibold {{ pri_colour.get(sug.get('priority','low'), 'bg-gray-700 text-gray-400') }}">
+            {{ sug.get('priority','?') }}
+          </span>
+          <span class="text-xs bg-gray-700 text-gray-300 px-2 py-0.5 rounded">{{ sug.get('category','') }}</span>
+          <span class="text-sm text-gray-200 font-medium">{{ sug.get('title','') }}</span>
+          {% if sug.get('effort') %}
+          <span class="ml-auto text-xs text-gray-500">effort: {{ sug.get('effort') }}</span>
+          {% endif %}
+          <span class="text-gray-600 group-open:rotate-90 transition-transform">▶</span>
+        </summary>
+        <div class="px-4 pb-4 pt-2 space-y-3 border-t border-gray-700">
+          {% if sug.get('rationale') %}
+          <p class="text-sm text-gray-400">{{ sug.rationale }}</p>
+          {% endif %}
+          {% if sug.get('proposed_spl_snippet') %}
+          <div>
+            <p class="text-xs text-gray-500 mb-1">Proposed SPL:</p>
+            <pre class="bg-gray-950 text-cyan-300 text-xs p-3 rounded overflow-x-auto leading-relaxed">{{ sug.proposed_spl_snippet }}</pre>
+          </div>
+          {% endif %}
+          {% if sug.get('test_strategy') %}
+          <p class="text-xs text-gray-500">Test: {{ sug.test_strategy }}</p>
+          {% endif %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ── Step 3: Consistency Issues ── -->
+  {% set s3 = analysis.step3 %}
+  {% if s3 %}
+  {% set all_issues = (s3.get('readme_vs_spl_issues') or []) + (s3.get('mitre_issues') or []) + (s3.get('data_source_issues') or []) %}
+  {% if all_issues %}
+  <section class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
+      Consistency Issues
+      <span class="ml-2 {% if not s3.get('is_consistent', True) %}text-red-400{% else %}text-green-400{% endif %} font-normal normal-case text-sm">
+        {% if s3.get('is_consistent', True) %}✔ Consistent{% else %}✖ Issues found{% endif %}
+      </span>
+    </h3>
+    <div class="space-y-2">
+      {% for issue in all_issues %}
+      <div class="flex gap-3 p-2.5 rounded border {{ sev_colour.get(issue.get('severity','info'), 'bg-gray-800 text-gray-400 border-gray-700') }}">
+        <span class="text-xs font-semibold uppercase w-16 shrink-0 pt-0.5">{{ issue.get('severity','info') }}</span>
+        <div class="text-xs leading-relaxed">
+          <p>{{ issue.get('description','') }}</p>
+          {% if issue.get('suggested_fix') %}
+          <p class="mt-1 opacity-75">Fix: {{ issue.suggested_fix }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <!-- ── Step 5: Logic Analysis ── -->
+  {% set s5 = analysis.step5 %}
+  {% if s5 %}
+  {% set warnings = (s5.get('logic_errors') or []) + (s5.get('coverage_gaps') or []) + (s5.get('performance_issues') or []) %}
+  {% if warnings %}
+  <section class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Logic Analysis</h3>
+    {% if s5.get('logic_errors') %}
+    <div class="mb-3">
+      <p class="text-xs text-red-400 font-semibold mb-1">Logic Errors</p>
+      <ul class="space-y-1">{% for e in s5.logic_errors %}<li class="text-xs text-red-300 bg-red-900/30 rounded px-2 py-1">{{ e }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if s5.get('performance_issues') %}
+    <div class="mb-3">
+      <p class="text-xs text-orange-400 font-semibold mb-1">Performance Issues</p>
+      <ul class="space-y-1">{% for e in s5.performance_issues %}<li class="text-xs text-orange-300 bg-orange-900/30 rounded px-2 py-1">{{ e }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if s5.get('coverage_gaps') %}
+    <div>
+      <p class="text-xs text-yellow-400 font-semibold mb-1">Coverage Gaps</p>
+      <ul class="space-y-1">{% for e in s5.coverage_gaps %}<li class="text-xs text-yellow-300 bg-yellow-900/30 rounded px-2 py-1">{{ e }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <!-- Step 2: Technical Summary -->
+  {% set s2 = analysis.step2 %}
+  {% if s2 and s2.get('overall_summary') %}
+  <section class="bg-gray-900 border border-gray-800 rounded-lg p-5">
+    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Technical Summary</h3>
+    <p class="text-sm text-gray-300 leading-relaxed">{{ s2.overall_summary }}</p>
+    {% if s2.get('detection_mechanism') %}
+    <p class="text-xs text-gray-500 mt-2">Detection: {{ s2.detection_mechanism }}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if not analysis.step2 and not analysis.step3 and not analysis.step6 and not analysis.step7 %}
+  <div class="text-center py-12 text-gray-600">
+    <p class="text-lg mb-2">No analysis results yet.</p>
+    <p class="text-sm">Run the pipeline (steps 1–7) to see scores, issues, and suggestions.</p>
+  </div>
+  {% endif %}
+
+</div>

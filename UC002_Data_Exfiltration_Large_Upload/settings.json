@@ -1,0 +1,46 @@
+{
+  "use_case_id": "UC002",
+  "name": "Data Exfiltration via Large Outbound Upload",
+  "version": "1.0.0",
+  "status": "active",
+  "severity": "high",
+  "schedule": {
+    "cron": "0 * * * *",
+    "earliest": "-65m",
+    "latest": "-5m"
+  },
+  "alert": {
+    "suppress_duration": "2h",
+    "suppress_fields": ["src", "dest"],
+    "throttle": true,
+    "notify": {
+      "email": true,
+      "siem_ticket": true,
+      "slack_channel": "#soc-critical"
+    }
+  },
+  "thresholds": {
+    "min_transfer_mb": 500,
+    "high_transfer_mb": 2000,
+    "critical_transfer_mb": 5000,
+    "time_window_hours": 1
+  },
+  "enrichment": {
+    "geoip_lookup": true,
+    "dns_lookup": true,
+    "threat_intel_lookup": true
+  },
+  "whitelist_lookups": [
+    "exfil_whitelist_destinations",
+    "authorized_backup_hosts"
+  ],
+  "data_models": ["Network_Traffic"],
+  "mitre": {
+    "tactic": "TA0010",
+    "technique": "T1567",
+    "sub_techniques": ["T1567.002", "T1041"]
+  },
+  "tags": ["exfiltration", "network", "data-loss", "cloud-storage"],
+  "owner": "SOC Team",
+  "review_date": "2026-07-05"
+}

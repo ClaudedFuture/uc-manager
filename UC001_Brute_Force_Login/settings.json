@@ -1,0 +1,37 @@
+{
+  "use_case_id": "UC001",
+  "name": "Brute Force Login Detection",
+  "version": "1.0.0",
+  "status": "active",
+  "severity": "high",
+  "schedule": {
+    "cron": "*/5 * * * *",
+    "earliest": "-10m",
+    "latest": "now"
+  },
+  "alert": {
+    "suppress_duration": "30m",
+    "suppress_fields": ["src", "user"],
+    "throttle": true,
+    "notify": {
+      "email": true,
+      "siem_ticket": true,
+      "slack_channel": "#soc-alerts"
+    }
+  },
+  "thresholds": {
+    "failure_count_medium": 10,
+    "failure_count_high": 25,
+    "failure_count_critical": 50,
+    "time_window_minutes": 5
+  },
+  "data_models": ["Authentication"],
+  "mitre": {
+    "tactic": "TA0006",
+    "technique": "T1110",
+    "sub_techniques": ["T1110.001", "T1110.003"]
+  },
+  "tags": ["authentication", "brute-force", "credential-access"],
+  "owner": "SOC Team",
+  "review_date": "2026-07-05"
+}

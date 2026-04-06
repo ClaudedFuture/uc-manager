@@ -1,0 +1,31 @@
+index=wineventlog source="WinEventLog:Security"
+    (EventCode=4672 OR EventCode=4673 OR EventCode=4674 OR EventCode=4648)
+| eval event_desc=case(
+    EventCode=4672, "Special Privileges Assigned at Logon",
+    EventCode=4673, "Privileged Service Called",
+    EventCode=4674, "Privileged Object Operation",
+    EventCode=4648, "Explicit Credential Logon (RunAs)"
+  )
+| eval user=coalesce(Account_Name, SubjectUserName, TargetUserName)
+| eval src_host=coalesce(ComputerName, host)
+| where NOT match(user, "(?i)(^SYSTEM$|^LOCAL SERVICE$|^NETWORK SERVICE$|\$$)")
+| stats
+    count AS event_count
+    values(EventCode) AS event_codes
+    values(event_desc) AS event_descriptions
+    dc(EventCode) AS distinct_event_types
+    earliest(_time) AS first_seen
+    latest(_time) AS last_seen
+    BY user, src_host
+| where event_count >= 5 OR distinct_event_types >= 3
+| eval duration_min=round((last_seen - first_seen)/60, 1)
+| eval risk_score=case(
+    distinct_event_types >= 3 AND event_count >= 20, "critical",
+    distinct_event_types >= 3,                        "high",
+    event_count >= 20,                                "high",
+    event_count >= 5,                                 "medium"
+  )
+| eval first_seen=strftime(first_seen, "%Y-%m-%d %H:%M:%S")
+| eval last_seen=strftime(last_seen, "%Y-%m-%d %H:%M:%S")
+| table first_seen, last_seen, duration_min, user, src_host, event_count, distinct_event_types, event_codes, event_descriptions, risk_score
+| sort -distinct_event_types -event_count

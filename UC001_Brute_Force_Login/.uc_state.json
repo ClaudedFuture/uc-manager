@@ -1,0 +1,845 @@
+{
+  "use_case_id": "UC001",
+  "steps": {
+    "1": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:00:39.509632+00:00",
+      "output": {
+        "segments": [
+          {
+            "position": 0,
+            "command": "tstats",
+            "raw_text": "tstats summariesonly=false count AS failure_count\n    FROM datamodel=Authentication\n    WHERE Authentication.action=\"failure\"\n    BY Authentication.src, Authentication.user, Authentication.dest, _time span=5m",
+            "fields_in": [
+              "_raw",
+              "_time",
+              "_indextime",
+              "_cd",
+              "_bkt",
+              "_si",
+              "host",
+              "source",
+              "sourcetype",
+              "index",
+              "linecount",
+              "punct",
+              "splunk_server",
+              "splunk_server_group",
+              "tag",
+              "eventtype"
+            ],
+            "fields_out": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m"
+            ],
+            "fields_introduced": [
+              "src",
+              "user",
+              "dest",
+              "span=5m"
+            ],
+            "fields_dropped": [
+              "_raw",
+              "_indextime",
+              "_cd",
+              "_bkt",
+              "_si",
+              "host",
+              "source",
+              "sourcetype",
+              "index",
+              "linecount",
+              "punct",
+              "splunk_server",
+              "splunk_server_group",
+              "tag",
+              "eventtype"
+            ]
+          },
+          {
+            "position": 1,
+            "command": "rename",
+            "raw_text": "rename Authentication.src AS src\n         Authentication.user AS user\n         Authentication.dest AS dest",
+            "fields_in": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m"
+            ],
+            "fields_out": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m"
+            ],
+            "fields_introduced": [],
+            "fields_dropped": []
+          },
+          {
+            "position": 2,
+            "command": "where",
+            "raw_text": "where failure_count >= 10",
+            "fields_in": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m"
+            ],
+            "fields_out": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m"
+            ],
+            "fields_introduced": [],
+            "fields_dropped": []
+          },
+          {
+            "position": 3,
+            "command": "eval",
+            "raw_text": "eval risk_score=case(\n    failure_count >= 50, \"critical\",\n    failure_count >= 25, \"high\",\n    failure_count >= 10, \"medium\"\n  )",
+            "fields_in": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m"
+            ],
+            "fields_out": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m",
+              "risk_score"
+            ],
+            "fields_introduced": [
+              "risk_score"
+            ],
+            "fields_dropped": []
+          },
+          {
+            "position": 4,
+            "command": "eval",
+            "raw_text": "eval alert_time=strftime(_time, \"%Y-%m-%d %H:%M:%S\")",
+            "fields_in": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m",
+              "risk_score"
+            ],
+            "fields_out": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m",
+              "risk_score",
+              "alert_time"
+            ],
+            "fields_introduced": [
+              "alert_time"
+            ],
+            "fields_dropped": []
+          },
+          {
+            "position": 5,
+            "command": "table",
+            "raw_text": "table alert_time, src, user, dest, failure_count, risk_score",
+            "fields_in": [
+              "src",
+              "user",
+              "dest",
+              "_time",
+              "span=5m",
+              "risk_score",
+              "alert_time"
+            ],
+            "fields_out": [
+              "alert_time",
+              "src",
+              "user",
+              "dest",
+              "failure_count",
+              "risk_score"
+            ],
+            "fields_introduced": [
+              "failure_count"
+            ],
+            "fields_dropped": [
+              "_time",
+              "span=5m"
+            ]
+          },
+          {
+            "position": 6,
+            "command": "sort",
+            "raw_text": "sort -failure_count",
+            "fields_in": [
+              "alert_time",
+              "src",
+              "user",
+              "dest",
+              "failure_count",
+              "risk_score"
+            ],
+            "fields_out": [
+              "alert_time",
+              "src",
+              "user",
+              "dest",
+              "failure_count",
+              "risk_score"
+            ],
+            "fields_introduced": [],
+            "fields_dropped": []
+          }
+        ],
+        "segment_count": 7,
+        "final_fields": [
+          {
+            "name": "alert_time",
+            "source": "eval",
+            "is_internal": false,
+            "expression": "strftime(_time, \"%Y-%m-%d %H:%M:%S\")"
+          },
+          {
+            "name": "src",
+            "source": "rename",
+            "is_internal": false,
+            "original_name": "authentication.src"
+          },
+          {
+            "name": "user",
+            "source": "rename",
+            "is_internal": false,
+            "original_name": "authentication.user"
+          },
+          {
+            "name": "dest",
+            "source": "rename",
+            "is_internal": false,
+            "original_name": "authentication.dest"
+          },
+          {
+            "name": "failure_count",
+            "source": "table",
+            "is_internal": false
+          },
+          {
+            "name": "risk_score",
+            "source": "eval",
+            "is_internal": false,
+            "expression": "case(\n    failure_count >= 50, \"critical\",\n    failure_count >= 25, \"high\",\n    failure_count >= 10, \"medium\"\n  )"
+          }
+        ],
+        "final_field_names": [
+          "alert_time",
+          "dest",
+          "failure_count",
+          "risk_score",
+          "src",
+          "user"
+        ],
+        "all_fields_seen": [
+          {
+            "name": "_raw",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "_time",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "_indextime",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "_cd",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "_bkt",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "_si",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "host",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "source",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "sourcetype",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "index",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "linecount",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "punct",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "splunk_server",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "splunk_server_group",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "tag",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "eventtype",
+            "source": "splunk_internal",
+            "is_internal": true
+          },
+          {
+            "name": "src",
+            "source": "tstats",
+            "is_internal": false
+          },
+          {
+            "name": "user",
+            "source": "tstats",
+            "is_internal": false
+          },
+          {
+            "name": "dest",
+            "source": "tstats",
+            "is_internal": false
+          },
+          {
+            "name": "span=5m",
+            "source": "tstats",
+            "is_internal": false
+          },
+          {
+            "name": "risk_score",
+            "source": "eval",
+            "is_internal": false,
+            "expression": "case(\n    failure_count >= 50, \"critical\",\n    failure_count >= 25, \"high\",\n    failure_count >= 10, \"medium\"\n  )"
+          },
+          {
+            "name": "alert_time",
+            "source": "eval",
+            "is_internal": false,
+            "expression": "strftime(_time, \"%Y-%m-%d %H:%M:%S\")"
+          },
+          {
+            "name": "failure_count",
+            "source": "table",
+            "is_internal": false
+          }
+        ],
+        "all_field_names": [
+          "_bkt",
+          "_cd",
+          "_indextime",
+          "_raw",
+          "_si",
+          "_time",
+          "alert_time",
+          "dest",
+          "eventtype",
+          "failure_count",
+          "host",
+          "index",
+          "linecount",
+          "punct",
+          "risk_score",
+          "source",
+          "sourcetype",
+          "span=5m",
+          "splunk_server",
+          "splunk_server_group",
+          "src",
+          "tag",
+          "user"
+        ],
+        "warnings": [
+          "[rename] References field 'authentication.src' which is not defined at this point in the pipeline.",
+          "[rename] References field 'authentication.user' which is not defined at this point in the pipeline.",
+          "[rename] References field 'authentication.dest' which is not defined at this point in the pipeline.",
+          "[where] References field 'failure_count' which is not defined at this point in the pipeline.",
+          "[eval] References field 'failure_count' which is not defined at this point in the pipeline.",
+          "[eval] References field 'failure_count' which is not defined at this point in the pipeline.",
+          "[eval] References field 'failure_count' which is not defined at this point in the pipeline.",
+          "[table] References field 'failure_count' which is not defined at this point in the pipeline."
+        ],
+        "warning_count": 8
+      },
+      "completed_at": "2026-04-06T08:00:39.511609+00:00"
+    },
+    "2": {
+      "status": "completed",
+      "started_at": "2026-04-06T07:50:52.520566+00:00",
+      "completed_at": "2026-04-06T07:50:54.252243+00:00",
+      "output": {
+        "overall_summary": "This query detects brute force login attempts by identifying source IPs that generate 10 or more authentication failures within a 5-minute window against any destination. It uses the Authentication data model to aggregate failed authentication events, filters for 10+ failures per bucket, and assigns a risk score based on failure volume. A successful alert indicates a potential brute force attack, with the risk score indicating the severity of the attempt. The query outputs the alert time, source IP, username, destination, failure count, and risk score for further investigation.",
+        "segment_explanations": [
+          {
+            "position": 0,
+            "command": "tstats",
+            "explanation": "This command aggregates failed authentication events using the Authentication data model, grouping by source IP, username, and destination in 5-minute buckets. It produces a count of failed authentication events (failure_count) for each group."
+          },
+          {
+            "position": 1,
+            "command": "rename",
+            "explanation": "This command renames the fields Authentication.src, Authentication.user, and Authentication.dest to src, user, and dest, respectively, for easier reference in subsequent commands."
+          },
+          {
+            "position": 2,
+            "command": "where",
+            "explanation": "This command filters the results to only include groups with 10 or more failed authentication events (failure_count >= 10), indicating a potential brute force attack."
+          },
+          {
+            "position": 3,
+            "command": "eval",
+            "explanation": "This command assigns a risk score to each group based on the failure count, with higher failure counts indicating a higher risk score (critical, high, or medium)."
+          },
+          {
+            "position": 4,
+            "command": "eval",
+            "explanation": "This command formats the _time field as a human-readable string (alert_time) for easier interpretation."
+          },
+          {
+            "position": 5,
+            "command": "table",
+            "explanation": "This command selects the fields to output, including alert_time, src, user, dest, failure_count, and risk_score, for further investigation."
+          },
+          {
+            "position": 6,
+            "command": "sort",
+            "explanation": "This command sorts the output in descending order by failure count, so the most severe brute force attempts are listed first."
+          }
+        ],
+        "data_model": "Authentication",
+        "key_fields": [
+          "src",
+          "user",
+          "dest",
+          "failure_count",
+          "risk_score"
+        ],
+        "detection_mechanism": "Counts failed authentication events per source IP in 5-minute windows and alerts when the count exceeds a configurable threshold (10+ failures)."
+      }
+    },
+    "3": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:01:41.566917+00:00",
+      "output": {
+        "is_consistent": false,
+        "readme_vs_spl_issues": [
+          {
+            "severity": "high",
+            "description": "The SPL query uses 'Authentication.action=\"failure\"' which is not explicitly mentioned in the README.",
+            "location": "SPL query and README 'Search Logic' section",
+            "suggested_fix": "Add a note in the README about filtering for 'failure' actions in the Authentication data model."
+          },
+          {
+            "severity": "medium",
+            "description": "The README mentions 'investigate the source IP' but does not specify how to handle cases where the source IP is not available or is spoofed.",
+            "location": "README 'Response Actions' section",
+            "suggested_fix": "Add guidance on handling unknown or spoofed source IPs in the README."
+          }
+        ],
+        "mitre_issues": [
+          {
+            "severity": "low",
+            "description": "The MITRE technique and sub-techniques are correctly mapped but could be further detailed in the README for clarity.",
+            "current_value": "T1110, T1110.001, T1110.003",
+            "suggested_value": "Provide a brief explanation of each sub-technique in the README for better understanding."
+          }
+        ],
+        "data_source_issues": [
+          {
+            "severity": "low",
+            "description": "The README lists example sourcetypes but does not explicitly state that these are just examples and other sourcetypes might also be relevant.",
+            "suggested_fix": "Clarify in the README that the listed sourcetypes are examples and that other sourcetypes might also apply."
+          }
+        ],
+        "missing_documentation": [
+          "The SPL uses 'eval' to calculate 'risk_score' based on 'failure_count', but the README does not detail the exact formula used."
+        ],
+        "undocumented_fields": [
+          "_time"
+        ],
+        "severity_issues": [
+          "The severity in settings.json is set to 'high', but the README describes a risk scoring system that assigns 'medium', 'high', and 'critical' based on failure counts. This inconsistency should be addressed for clarity."
+        ],
+        "summary": "The review identified several inconsistencies and areas for improvement between the README, SPL query, and MITRE mapping. These include the need for clearer documentation of the search logic, handling of unknown source IPs, and consistency in severity levels. Addressing these issues will improve the operational readiness and effectiveness of the brute force login detection use case.",
+        "total_issue_count": 5
+      },
+      "completed_at": "2026-04-06T08:01:44.194648+00:00"
+    },
+    "4": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:01:44.195687+00:00",
+      "output": {
+        "rewritten_readme": "# UC001 \u2014 Brute Force Login Detection\n\n## Overview\nDetects brute force login attempts by identifying source IPs that generate 10 or more authentication failures within a 5-minute window against any destination.\n\n## MITRE ATT&CK Mapping\n- **Tactic:** Credential Access (TA0006)\n- **Technique:** Brute Force (T1110)\n- **Sub-techniques:**\n  - Password Guessing (T1110.001): Attempting to guess a password by trying a large number of possibilities.\n  - Password Spraying (T1110.003): Trying a small number of common passwords against a large number of accounts.\n\n## Data Sources Required\n| Source | Splunk Data Model | Example Sourcetypes |\n|--------|-------------------|---------------------|\n| Windows Event Logs | Authentication | `WinEventLog:Security` (EventCode 4625) |\n| Linux PAM / syslog | Authentication | `linux_secure`, `syslog` |\n| VPN / Remote Access | Authentication | `cisco:asa`, `paloalto:firewall` |\n| Active Directory | Authentication | `XmlWinEventLog:Security` |\n\nNote: These are examples of sourcetypes that may be relevant; other sourcetypes might also be applicable depending on the specific environment.\n\n## Search Logic\n1. Aggregates failed authentication events using the `Authentication` data model (`tstats`), filtering for 'failure' actions.\n2. Groups by source IP, username, and destination in 5-minute buckets.\n3. Filters for 10+ failures per bucket.\n4. Assigns a risk score based on failure volume using the following formula:\n   - Critical: 50 or more failures\n   - High: 25-49 failures\n   - Medium: 10-24 failures\n\n## Risk Score Thresholds\n| Failure Count | Risk Score |\n|---------------|------------|\n| >= 50         | Critical   |\n| >= 25         | High       |\n| >= 10         | Medium     |\n\n## Response Actions\n1. **Investigate** the source IP \u2014 check for geolocation anomalies or known bad IPs via threat intel. If the source IP is unknown or spoofed, consider additional steps such as analyzing network traffic patterns or checking for other indicators of compromise.\n2. **Correlate** with any subsequent successful login from the same `src` within 15 minutes (potential successful breach).\n3. **Block** the source IP at the perimeter firewall if confirmed malicious.\n4. **Notify** the affected user account owners.\n\n## Tuning Notes\n- Increase the `failure_count` threshold (currently `10`) in environments with high-volume service accounts.\n- Whitelist known vulnerability scanners and monitoring systems via the `src` field.\n- Adjust the time window (`5m`) to `15m` for low-traffic environments to reduce false negatives.\n\n## False Positive Scenarios\n- Misconfigured service accounts with expired/rotated credentials\n- Password managers hitting multiple systems simultaneously\n- Penetration testing or vulnerability scanning activity\n\n",
+        "changes_made": [
+          {
+            "section": "MITRE ATT&CK Mapping",
+            "change_type": "addition",
+            "description": "Added brief explanations for each sub-technique to improve clarity."
+          },
+          {
+            "section": "Data Sources Required",
+            "change_type": "clarification",
+            "description": "Noted that the listed sourcetypes are examples and other sourcetypes might also be relevant."
+          },
+          {
+            "section": "Search Logic",
+            "change_type": "addition",
+            "description": "Explicitly mentioned filtering for 'failure' actions in the Authentication data model."
+          },
+          {
+            "section": "Response Actions",
+            "change_type": "addition",
+            "description": "Added guidance on handling unknown or spoofed source IPs."
+          },
+          {
+            "section": "Risk Score Thresholds",
+            "change_type": "clarification",
+            "description": "Provided the exact formula used for assigning risk scores based on failure counts."
+          }
+        ],
+        "change_count": 5,
+        "is_major_rewrite": false,
+        "preserved_sections": [
+          "Overview",
+          "MITRE ATT&CK Mapping",
+          "Data Sources Required",
+          "Search Logic",
+          "Risk Score Thresholds",
+          "Response Actions",
+          "Tuning Notes",
+          "False Positive Scenarios"
+        ]
+      },
+      "completed_at": "2026-04-06T08:02:00.148800+00:00"
+    },
+    "5": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:02:00.149837+00:00",
+      "output": {
+        "logic_errors": [
+          {
+            "severity": "critical",
+            "description": "The rename operation references fields that are not defined at this point in the pipeline.",
+            "affected_segment": "Segment 1 \u2014 rename",
+            "suggested_fix": "Remove the 'Authentication.' prefix from the rename operation, as the fields are already extracted from the datamodel."
+          },
+          {
+            "severity": "high",
+            "description": "The where operation references the 'failure_count' field which is not defined at this point in the pipeline.",
+            "affected_segment": "Segment 2 \u2014 where",
+            "suggested_fix": "Move the where operation to before the rename operation, or use the 'count' field directly in the where operation."
+          }
+        ],
+        "coverage_gaps": [
+          {
+            "description": "The SPL only detects brute force attacks with 10 or more failures within a 5-minute window.",
+            "impact": "medium",
+            "example_scenario": "An attacker attempts to brute force a login with 5 attempts per minute, staying below the threshold.",
+            "suggested_fix": "Consider reducing the threshold or implementing a more advanced detection mechanism, such as behavioral analysis or machine learning-based anomaly detection."
+          },
+          {
+            "description": "The SPL does not account for distributed brute force attacks.",
+            "impact": "high",
+            "example_scenario": "An attacker distributes brute force attempts across multiple source IPs, staying below the threshold for each IP.",
+            "suggested_fix": "Consider implementing a more advanced detection mechanism, such as clustering or graph-based analysis, to identify distributed attacks."
+          }
+        ],
+        "performance_issues": [
+          {
+            "description": "The SPL uses the 'summariesonly=false' option, which can lead to performance issues for large datasets.",
+            "severity": "medium",
+            "affected_command": "tstats",
+            "suggested_fix": "Consider using 'summariesonly=true' and filtering the results in a subsequent operation, or using a more efficient aggregation method such as 'streamstats'."
+          }
+        ],
+        "evasion_techniques": [
+          {
+            "technique": "Threshold evasion",
+            "likelihood": "medium",
+            "description": "An attacker attempts to brute force a login with a number of attempts just below the threshold.",
+            "mitigation": "Consider implementing a more advanced detection mechanism, such as behavioral analysis or machine learning-based anomaly detection, to identify threshold evasion attempts."
+          },
+          {
+            "technique": "Temporal evasion",
+            "likelihood": "low",
+            "description": "An attacker attempts to brute force a login by spreading attempts across multiple time windows.",
+            "mitigation": "Consider implementing a more advanced detection mechanism, such as clustering or graph-based analysis, to identify temporal evasion attempts."
+          }
+        ],
+        "positive_aspects": [
+          "The SPL uses the 'tstats' command, which is efficient for aggregating data.",
+          "The SPL uses the 'datamodel' command, which provides a standardized way of accessing data.",
+          "The SPL includes a 'risk_score' field, which provides a clear indication of the severity of the detected brute force attack."
+        ],
+        "overall_logic_score": 7,
+        "improvement_suggestions": [
+          {
+            "title": "Optimize the tstats command",
+            "description": "Consider using 'summariesonly=true' and filtering the results in a subsequent operation, or using a more efficient aggregation method such as 'streamstats'.",
+            "spl_snippet": "| tstats summariesonly=true count AS failure_count FROM datamodel=Authentication",
+            "priority": "medium"
+          },
+          {
+            "title": "Implement a more advanced detection mechanism",
+            "description": "Consider implementing a more advanced detection mechanism, such as behavioral analysis or machine learning-based anomaly detection, to identify threshold evasion attempts.",
+            "spl_snippet": "| streamstats global=f count AS failure_count",
+            "priority": "high"
+          }
+        ],
+        "summary": "The SPL detects brute force login attempts by identifying source IPs that generate 10 or more authentication failures within a 5-minute window. However, the SPL has several logic errors, coverage gaps, and performance issues that need to be addressed. The SPL also has several positive aspects, such as using the 'tstats' command and including a 'risk_score' field. Overall, the SPL has an overall logic score of 7 and requires several improvements to be production-perfect.",
+        "logic_error_count": 2,
+        "coverage_gap_count": 2,
+        "performance_issue_count": 1,
+        "evasion_technique_count": 2
+      },
+      "completed_at": "2026-04-06T08:02:43.433750+00:00"
+    },
+    "6": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:02:43.434724+00:00",
+      "output": {
+        "dimension_scores": {
+          "detection_accuracy": 12,
+          "documentation_quality": 16,
+          "mitre_alignment": 14,
+          "operational_readiness": 10,
+          "resilience": 8
+        },
+        "dimension_rationales": {
+          "detection_accuracy": "The SPL query correctly detects brute force login attempts by counting failed authentication events per source IP in 5-minute windows and alerting when the count exceeds a configurable threshold. However, it does not account for distributed brute force attacks and has a fixed threshold that may not be suitable for all environments. The query also references fields that are not defined at this point in the pipeline, which could lead to errors.",
+          "documentation_quality": "The README is well-structured and provides clear information about the use case, including the MITRE ATT&CK mapping, data sources required, and search logic. However, it does not explicitly mention the 'Authentication.action=\"failure\"' filter used in the SPL query, and the tuning guidance could be more specific.",
+          "mitre_alignment": "The MITRE ATT&CK mapping is correct, with the tactic and technique accurately identified. However, the sub-techniques could be further detailed in the README for clarity, and the mapping could be more consistent across the README and settings.",
+          "operational_readiness": "The use case is not fully operationally ready, as it lacks suppression and throttling configuration, and the schedule and lookback window may not be suitable for all environments. Additionally, the data model availability and tuning notes could be more detailed.",
+          "resilience": "The detection is vulnerable to evasion techniques, such as threshold evasion and temporal evasion. The use of a fixed threshold and a single data source makes it easier for attackers to bypass the detection. To improve resilience, the use case could incorporate multiple data sources and more advanced detection logic."
+        },
+        "strengths": [
+          "The SPL query uses the 'tstats' command, which is efficient for aggregating data.",
+          "The README provides clear information about the use case, including the MITRE ATT&CK mapping and data sources required.",
+          "The use case includes a 'risk_score' field, which provides a clear indication of the severity of the detected brute force attack."
+        ],
+        "critical_improvements": [
+          "Address the logic errors in the SPL query, such as referencing undefined fields.",
+          "Improve the operational readiness by configuring suppression and throttling, and detailing the schedule and lookback window.",
+          "Enhance the resilience of the detection by incorporating multiple data sources and more advanced detection logic."
+        ],
+        "recommended_improvements": [
+          "Provide more specific tuning guidance in the README.",
+          "Detail the sub-techniques in the MITRE ATT&CK mapping for clarity.",
+          "Consider using more advanced detection techniques, such as machine learning or behavioral analysis."
+        ],
+        "executive_summary": "The UC001 use case for brute force login detection demonstrates a good understanding of the threat and provides a clear detection mechanism. However, it requires significant improvements to address logic errors, operational readiness, and resilience. With proper refinement, this use case can provide valuable security insights and help protect against brute force attacks. The current state of the use case is not suitable for production deployment without addressing the critical improvements. Recommendations for future development include enhancing the detection logic, providing more specific tuning guidance, and considering advanced detection techniques.",
+        "total_score": 60,
+        "grade": "D",
+        "is_production_ready": false
+      },
+      "completed_at": "2026-04-06T08:03:05.602881+00:00"
+    },
+    "7": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:03:05.604117+00:00",
+      "output": {
+        "summary": "The UC001 use case for brute force login detection has several critical issues that need to be addressed, including logic errors in the SPL query, inadequate operational readiness, and vulnerability to evasion techniques. The detection logic is not robust and can be bypassed by attackers using threshold evasion and temporal evasion techniques. To improve the use case, it is essential to address these issues and provide more specific tuning guidance, consider advanced detection techniques, and enhance the resilience of the detection. The current state of the use case is not suitable for production deployment without addressing these critical improvements.",
+        "suggestions": [
+          {
+            "title": "Fix logic error in rename operation",
+            "affected_segment_index": 1,
+            "proposed_spl_snippet": "| rename src AS Authentication.src, user AS Authentication.user, dest AS Authentication.dest",
+            "priority": "critical",
+            "category": "spl_logic",
+            "rationale": "The current rename operation references fields that are not defined at this point in the pipeline, which could lead to errors. This change fixes the logic error and ensures that the fields are correctly renamed.",
+            "effort": "trivial",
+            "id": "SUG-001"
+          },
+          {
+            "title": "Improve operational readiness by configuring suppression and throttling",
+            "affected_segment_index": -1,
+            "proposed_spl_snippet": "",
+            "priority": "high",
+            "category": "operational_readiness",
+            "rationale": "The use case lacks suppression and throttling configuration, which can lead to unnecessary noise and false positives. Configuring these settings will improve the operational readiness of the use case.",
+            "effort": "minor",
+            "id": "SUG-002"
+          },
+          {
+            "title": "Enhance detection logic to account for distributed brute force attacks",
+            "affected_segment_index": 0,
+            "proposed_spl_snippet": "| tstats summariesonly=true count AS failure_count FROM datamodel=Authentication WHERE Authentication.action=\"failure\" BY Authentication.src, Authentication.user, Authentication.dest, _time span=5m | streamstats global=f count AS total_failure_count",
+            "priority": "high",
+            "category": "spl_logic",
+            "rationale": "The current detection logic only accounts for brute force attacks from a single source IP. This change enhances the detection logic to account for distributed brute force attacks by using the streamstats command to calculate the total failure count across all source IPs.",
+            "effort": "moderate",
+            "id": "SUG-003"
+          },
+          {
+            "title": "Provide more specific tuning guidance in the README",
+            "affected_segment_index": -1,
+            "proposed_spl_snippet": "",
+            "priority": "medium",
+            "category": "documentation",
+            "rationale": "The current README provides general guidance on tuning the use case, but more specific guidance is needed to help users optimize the detection logic for their environment. This change adds more specific tuning guidance to the README.",
+            "effort": "minor",
+            "id": "SUG-004"
+          },
+          {
+            "title": "Consider using advanced detection techniques, such as machine learning or behavioral analysis",
+            "affected_segment_index": -1,
+            "proposed_spl_snippet": "",
+            "priority": "medium",
+            "category": "detection_logic",
+            "rationale": "The current detection logic is based on a simple threshold-based approach, which can be bypassed by attackers using evasion techniques. This change considers using advanced detection techniques, such as machine learning or behavioral analysis, to improve the resilience of the detection.",
+            "effort": "significant",
+            "id": "SUG-005"
+          }
+        ],
+        "suggestion_count": 5,
+        "critical_count": 1,
+        "high_count": 2
+      },
+      "completed_at": "2026-04-06T08:03:53.708909+00:00"
+    },
+    "8": {
+      "status": "skipped",
+      "completed_at": "2026-04-06T08:03:53.709956+00:00"
+    },
+    "9": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:03:53.710691+00:00",
+      "output": {
+        "patches_applied": 0,
+        "backup_path": null,
+        "new_spl": "tstats summariesonly=false count AS failure_count\n    FROM datamodel=Authentication\n    WHERE Authentication.action=\"failure\"\n    BY Authentication.src, Authentication.user, Authentication.dest, _time span=5m | rename Authentication.src AS src\n         Authentication.user AS user\n         Authentication.dest AS dest | where failure_count >= 10 | eval risk_score=case(\n    failure_count >= 50, \"critical\",\n    failure_count >= 25, \"high\",\n    failure_count >= 10, \"medium\"\n  ) | eval alert_time=strftime(_time, \"%Y-%m-%d %H:%M:%S\") | table alert_time, src, user, dest, failure_count, risk_score | sort -failure_count",
+        "old_version": "1.0.0",
+        "new_version": "1.0.0",
+        "change_manifest": [],
+        "skipped_count": 5
+      },
+      "completed_at": "2026-04-06T08:03:53.712138+00:00"
+    },
+    "10": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:03:53.713066+00:00",
+      "output": {
+        "disclaimer": "SIMULATION CONTENT \u2013 FOR AUTHORIZED SECURITY TESTING ONLY. All scripts are defanged and must not be executed in production environments without explicit written authorization from the system owner. Remove all [REDACTED] placeholders before attempting any controlled test.",
+        "scenarios": [
+          {
+            "technique_id": "T1110",
+            "technique_name": "Brute Force",
+            "script_language": "bash",
+            "defanged_script": "# DEFANGED \u2013 FOR AUTHORIZED SIMULATION ONLY. DO NOT EXECUTE AS-IS.\n# <SIMULATION_ONLY>\nfor i in {1..20}; do\n  # Simulate a failed login attempt\n  echo \"[USERNAME]\" | nc [TARGET_IP] 22 2>&1 > /dev/null\n  sleep 1\n# </SIMULATION_ONLY>",
+            "expected_events": [
+              "Failed SSH login attempts from [TARGET_IP]"
+            ],
+            "validation_query": "index=auth action=failure src=[TARGET_IP] | stats count as failure_count by src, user | where failure_count >= 10",
+            "notes": "This scenario simulates a brute force attack by attempting multiple failed logins from the same IP address."
+          },
+          {
+            "technique_id": "T1110.001",
+            "technique_name": "Brute Force: Password Spraying",
+            "script_language": "python",
+            "defanged_script": "# DEFANGED \u2013 FOR AUTHORIZED SIMULATION ONLY. DO NOT EXECUTE AS-IS.\n# <SIMULATION_ONLY>\nimport requests\nfor user in [\"user1\", \"user2\", \"user3\"]:\n  for password in [\"password1\", \"password2\", \"password3\"]:\n    # Simulate a failed login attempt\n    requests.post(\"https://[TARGET_HOST]/login\", data={\"username\": user, \"password\": password})\n# </SIMULATION_ONLY>",
+            "expected_events": [
+              "Failed login attempts from multiple users"
+            ],
+            "validation_query": "index=auth action=failure | stats count as failure_count by user | where failure_count >= 5",
+            "notes": "This scenario simulates a password spraying attack by attempting multiple failed logins with different usernames and passwords."
+          },
+          {
+            "technique_id": "T1110.003",
+            "technique_name": "Brute Force: Password Guessing",
+            "script_language": "powershell",
+            "defanged_script": "# DEFANGED \u2013 FOR AUTHORIZED SIMULATION ONLY. DO NOT EXECUTE AS-IS.\n# <SIMULATION_ONLY>\n$passwords = @(\"password1\", \"password2\", \"password3\")\nforeach ($password in $passwords) {\n  # Simulate a failed login attempt\n  $cred = New-Object System.Management.Automation.PSCredential(\"[USERNAME]\", (ConvertTo-SecureString $password -AsPlainText -Force))\n  Enter-PSSession -ComputerName [TARGET_HOST] -Credential $cred -ErrorAction SilentlyContinue\n}\n# </SIMULATION_ONLY>",
+            "expected_events": [
+              "Failed login attempts with guessed passwords"
+            ],
+            "validation_query": "index=auth action=failure user=[USERNAME] | stats count as failure_count | where failure_count >= 3",
+            "notes": "This scenario simulates a password guessing attack by attempting multiple failed logins with different passwords for the same username."
+          }
+        ],
+        "scenario_count": 3,
+        "techniques_covered": [
+          "T1110.001",
+          "T1110",
+          "T1110.003"
+        ]
+      },
+      "completed_at": "2026-04-06T08:04:05.729185+00:00"
+    },
+    "11": {
+      "status": "completed",
+      "started_at": "2026-04-06T08:04:05.730405+00:00",
+      "output": {
+        "cron_expression": "*/5 * * * *",
+        "earliest": "-10m",
+        "latest": "now",
+        "run_interval_minutes": 5.0,
+        "window_width_minutes": 10.0,
+        "overlap_minutes": 5.0,
+        "gap_minutes": 0.0,
+        "status": "overlap",
+        "llm_assessment": "The current schedule configuration for Brute Force Login Detection has a 5-minute overlap between consecutive runs, which may cause duplicate alerts for events in that period. Given the high severity of this use case, it's crucial to minimize both gaps and overlaps to ensure timely and accurate detection. The overlap is a medium risk as it may lead to unnecessary noise but is unlikely to significantly impact detection quality.",
+        "recommendations": [
+          "Adjust the schedule to eliminate overlap by ensuring the search window width is equal to the run interval.",
+          "Consider implementing a real-time detection mechanism to reduce reliance on periodic searches and minimize the potential for gaps or overlaps."
+        ],
+        "risk_level": "medium",
+        "suggested_earliest": "-5m",
+        "suggested_latest": "now",
+        "suggested_cron": "*/5 * * * *"
+      },
+      "completed_at": "2026-04-06T08:04:12.864351+00:00"
+    },
+    "12": {
+      "status": "skipped",
+      "completed_at": "2026-04-06T08:04:12.865393+00:00"
+    },
+    "13": {
+      "status": "skipped",
+      "completed_at": "2026-04-06T08:04:12.866124+00:00"
+    }
+  }
+}
